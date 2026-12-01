@@ -95,13 +95,11 @@ const publish = (id, publicationId) => {
 
 try {
   // The featured product tests need this home template; git ignores the copy so it never ships.
+  // It's replaced each run, so a changed fixture reaches it.
   const template = "templates/index.featured-test.json";
-  if (existsSync(template)) {
-    console.log(`kept     ${template}`);
-  } else {
-    copyFileSync("tests/store/fixtures/index.featured-test.json", template);
-    console.log(`created  ${template}`);
-  }
+  const verb = existsSync(template) ? "replaced" : "created ";
+  copyFileSync("tests/store/fixtures/index.featured-test.json", template);
+  console.log(`${verb} ${template}`);
 
   const { locations, publications } = execute(
     "{ locations(first: 50) { nodes { id fulfillsOnlineOrders } } publications(first: 50, catalogType: APP) { nodes { id catalog { ... on AppCatalog { apps(first: 1) { nodes { handle } } } } } } }",

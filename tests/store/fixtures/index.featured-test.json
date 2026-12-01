@@ -37,11 +37,18 @@
         },
         "description": {
           "type": "_product-description",
-          "settings": {}
+          "settings": {
+            "details_label": "Brew notes",
+            "details_heading": "About these beans",
+            "details_content": "<p>Test details.</p>"
+          }
         },
         "variant_picker": {
           "type": "_variant-picker",
-          "settings": {}
+          "settings": {
+            "size_guide_heading": "Which size?",
+            "size_guide_content": "<p>Test sizes.</p>"
+          }
         },
         "buy_buttons": {
           "type": "_buy-buttons",
@@ -64,7 +71,31 @@
       "settings": {
         "product": "test-two-options"
       }
+    },
+    "featured_blank_labels": {
+      "type": "featured-product",
+      "blocks": {
+        "description": {
+          "type": "_product-description",
+          "settings": {
+            "details_label": "",
+            "details_heading": "",
+            "details_content": "<p>Test details.</p>"
+          }
+        },
+        "variant_picker": {
+          "type": "_variant-picker",
+          "settings": {
+            "size_guide_heading": "",
+            "size_guide_content": "<p>Test sizes.</p>"
+          }
+        }
+      },
+      "block_order": ["description", "variant_picker"],
+      "settings": {
+        "product": "test-two-options"
+      }
     }
   },
-  "order": ["hero", "featured_product"]
+  "order": ["hero", "featured_product", "featured_blank_labels"]
 }
