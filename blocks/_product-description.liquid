@@ -15,8 +15,10 @@
     assign has_details = true
   endif
   assign dialog_id = 'Details-' | append: section.id | append: '-' | append: block.id
-  assign details_label = block.settings.details_label | default: 'products.product.more_info' | t
-  assign details_heading = block.settings.details_heading | default: 'products.product.details' | t
+  assign default_label = 'products.product.more_info' | t
+  assign details_label = block.settings.details_label | default: default_label
+  assign default_heading = 'products.product.details' | t
+  assign details_heading = block.settings.details_heading | default: default_heading
 -%}
 
 {%- if current_product.description != blank or has_details or request.design_mode -%}

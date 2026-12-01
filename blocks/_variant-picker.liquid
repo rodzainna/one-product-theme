@@ -14,7 +14,8 @@
   assign current_variant = current_product.selected_or_first_available_variant
   assign id_suffix = section.id | append: '-' | append: block.id
   assign size_guide_id = 'SizeGuide-' | append: id_suffix
-  assign size_guide_heading = block.settings.size_guide_heading | default: 'products.product.size_guide' | t
+  assign default_heading = 'products.product.size_guide' | t
+  assign size_guide_heading = block.settings.size_guide_heading | default: default_heading
   assign size_guide_option = block.settings.size_guide_option | strip | downcase
   assign size_guide_html = ''
   assign size_guide_shown = false

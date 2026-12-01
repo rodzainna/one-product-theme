@@ -73,3 +73,41 @@ describe("featured product", () => {
     expect(html).toMatch(/<img[^>]*fetchpriority="high"/);
   });
 });
+
+describe("popup labels", () => {
+  const popups = (html) => ({
+    buttons: [
+      ...html.matchAll(
+        /<button[^>]*data-dialog-open="(?:Details|SizeGuide)-[^>]*>([\s\S]*?)<\/button>/g,
+      ),
+    ].map((match) =>
+      match[1]
+        .replace(/<span[\s\S]*?<\/span>/, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    ),
+    headings: [
+      ...html.matchAll(
+        /<h2 class="dialog__title" id="(?:Details|SizeGuide)-[^"]*">([^<]*)<\/h2>/g,
+      ),
+    ].map((match) => match[1].trim()),
+  });
+
+  test("show the merchant's own text", () => {
+    expect(popups(home)).toEqual({
+      buttons: ["Brew notes", "Which size?"],
+      headings: ["About these beans", "Which size?"],
+    });
+  });
+
+  test("fall back to the theme's wording when left empty", async () => {
+    const html = await section(
+      home_path,
+      await sectionId(home_path, "featured_blank_labels"),
+    );
+    expect(popups(html)).toEqual({
+      buttons: ["More info", "Size guide"],
+      headings: ["Product details", "Size guide"],
+    });
+  });
+});
