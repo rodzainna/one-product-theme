@@ -47,7 +47,10 @@
           assign plan_prefix = 'Product-plan-' | append: id_suffix
           assign one_time_id = plan_prefix | append: '-once'
           assign one_time_label = 'products.product.one_time_purchase' | t
-          assign one_time_price = current_variant.price | money | strip_html
+          capture one_time_html
+            render 'money', amount: current_variant.price
+          endcapture
+          assign one_time_price = one_time_html | strip_html
           assign one_time_checked = false
           if selected_plan_id == blank
             assign one_time_checked = true
@@ -97,9 +100,15 @@
                 assign plan = allocation.selling_plan
                 assign plan_id = plan_prefix | append: '-' | append: plan.id
                 # A prepaid plan charges several deliveries at checkout.
-                assign plan_price = allocation.per_delivery_price | money | strip_html
+                capture plan_price_html
+                  render 'money', amount: allocation.per_delivery_price
+                endcapture
+                assign plan_price = plan_price_html | strip_html
                 if allocation.checkout_charge_amount != allocation.per_delivery_price
-                  assign plan_total = allocation.checkout_charge_amount | money | strip_html
+                  capture plan_total_html
+                    render 'money', amount: allocation.checkout_charge_amount
+                  endcapture
+                  assign plan_total = plan_total_html | strip_html
                   assign plan_price = 'products.product.plan_prepaid' | t: price: plan_price, total: plan_total
                 endif
                 assign plan_checked = false

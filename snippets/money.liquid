@@ -1,0 +1,24 @@
+{% doc %}
+  Prints an amount in the shopper's currency. The "Currency codes" theme setting can add the
+  code, such as "$20.00 SGD", so shoppers can tell dollars apart: Shopify's price format only
+  covers the store currency, so another dollar currency prints a bare "$".
+
+  @param {number} amount - The amount, in the smallest unit, like the money filter takes.
+
+  @example
+  {% render 'money', amount: product.price %}
+{% enddoc %}
+
+{%- liquid
+  assign show_code = false
+  if settings.currency_codes == 'always'
+    assign show_code = true
+  elsif settings.currency_codes == 'other' and cart.currency.iso_code != shop.currency
+    assign show_code = true
+  endif
+-%}
+{%- if show_code -%}
+  {{- amount | money_with_currency -}}
+{%- else -%}
+  {{- amount | money -}}
+{%- endif -%}
