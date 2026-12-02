@@ -67,17 +67,18 @@
     background: none;
     color: inherit;
     cursor: pointer;
-    transition: background-color var(--duration) var(--ease);
+    transition: color var(--duration) var(--ease);
   }
 
+  /* No circle behind the icon: it takes the accent colour on hover and press. */
   @media (hover: hover) {
     .icon-button:hover:not(:disabled, [aria-disabled='true']) {
-      background: var(--color-hover);
+      color: var(--color-accent);
     }
   }
 
   .icon-button:active:not(:disabled, [aria-disabled='true']) {
-    background: var(--color-active);
+    color: var(--color-accent);
   }
 
   .icon-button:disabled,

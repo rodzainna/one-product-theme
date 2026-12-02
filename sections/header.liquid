@@ -186,6 +186,17 @@
     width: var(--control-h);
     height: var(--control-h);
   }
+  .site-header__account-avatar {
+    transition: color var(--duration) var(--ease);
+  }
+  .site-header__account:active .site-header__account-avatar {
+    color: var(--color-accent);
+  }
+  @media (hover: hover) {
+    .site-header__account:hover .site-header__account-avatar {
+      color: var(--color-accent);
+    }
+  }
   .site-header__account:not(:defined),
   .site-header__account:defined + .site-header__account-link {
     display: none;
