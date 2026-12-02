@@ -101,8 +101,12 @@
         {%- if filter.type == 'price_range' -%}
           {%- if filter.min_value.value != blank or filter.max_value.value != blank -%}
             {%- liquid
-              assign price_from = filter.min_value.value | money
-              assign price_to = filter.max_value.value | money
+              capture price_from
+                render 'money', amount: filter.min_value.value
+              endcapture
+              capture price_to
+                render 'money', amount: filter.max_value.value
+              endcapture
               if filter.min_value.value != blank and filter.max_value.value != blank
                 assign chip = 'collection.price_chip_range' | t: label: filter.label, from: price_from, to: price_to
               elsif filter.min_value.value != blank

@@ -29,15 +29,16 @@
 
 <div class="price{% if size == 'lg' %} price--lg{% endif %}">
   {%- if price_range -%}
-    {%- assign price_min = range_product.price_min | money | strip_html -%}
+    {%- capture price_min_html -%}{% render 'money', amount: range_product.price_min %}{%- endcapture -%}
+    {%- assign price_min = price_min_html | strip_html -%}
     <span>{{ 'products.product.price_from' | t: price: price_min }}</span>
   {%- elsif on_sale -%}
     <span class="visually-hidden">{{ 'products.product.sale_price' | t }}</span>
-    <span>{{ source.price | money }}</span>
+    <span>{% render 'money', amount: source.price %}</span>
     <span class="visually-hidden">{{ 'products.product.regular_price' | t }}</span>
-    <s class="price__compare">{{ source.compare_at_price | money }}</s>
+    <s class="price__compare">{% render 'money', amount: source.compare_at_price %}</s>
   {%- else -%}
-    <span>{{ source.price | money }}</span>
+    <span>{% render 'money', amount: source.price %}</span>
   {%- endif -%}
 
   {%- if variant.available == false -%}

@@ -20,7 +20,7 @@
     {%- for discount in cart.cart_level_discount_applications -%}
       <div class="cart-summary__row">
         <dt>{{ discount.title | escape }}</dt>
-        <dd>−{{ discount.total_allocated_amount | money }}</dd>
+        <dd>−{% render 'money', amount: discount.total_allocated_amount %}</dd>
       </div>
     {%- endfor -%}
     <div class="cart-summary__row cart-summary__row--main">

@@ -22,6 +22,7 @@
     "contact_form": "Contact form",
     "contact_link": "Contact link",
     "content": "Content",
+    "currency_format": "Currency format",
     "custom_liquid": "Custom Liquid",
     "custom_section": "Custom section",
     "description": "Description",
@@ -79,6 +80,7 @@
     "background_gradient": "Optional. Shows instead of the background color. Keep it close to that color so text stays readable.",
     "byline": "Optional. A place or a role, shown under the name.",
     "cart_type": "Drawer opens a side panel when a product is added. Page goes to the cart page. The cart page always works, also without JavaScript.",
+    "currency_codes": "Adds the currency code to prices, such as \"$20.00 SGD\", so shoppers can tell dollars apart. \"Other currencies only\" leaves the store currency as it is. The cart subtotal always shows it.",
     "cell_text": "Leave empty to show Yes or No for those styles.",
     "column_1": "Your product. Its column is highlighted.",
     "column_other": "Leave empty to hide this column.",
@@ -167,6 +169,7 @@
     "columns": "Columns",
     "content": "Content",
     "corner_radius": "Corner radius",
+    "currency_codes": "Currency codes",
     "custom_icon": "Custom icon",
     "custom_liquid": "Custom Liquid",
     "customer_account_menu": "Customer account menu",
@@ -273,6 +276,11 @@
     "cart_type": {
       "drawer": "Drawer",
       "page": "Page"
+    },
+    "currency_codes": {
+      "never": "Never",
+      "other": "Other currencies only",
+      "always": "Always"
     },
     "direction": {
       "horizontal": "Horizontal",

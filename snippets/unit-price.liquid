@@ -11,7 +11,7 @@
 
 <p class="{{ class }}">
   <span class="visually-hidden">{{ 'products.product.unit_price' | t }}</span>
-  {{ price | money -}}
+  {% render 'money', amount: price -%}
   <span aria-hidden="true"> / </span>
   <span class="visually-hidden">&nbsp;{{ 'accessibility.unit_price_separator' | t }}&nbsp;</span>
   {%- if measurement.reference_value != 1 %}{{ measurement.reference_value }}{% endif -%}

@@ -268,6 +268,32 @@
     ]
   },
   {
+    "name": "t:general.currency_format",
+    "settings": [
+      {
+        "type": "select",
+        "id": "currency_codes",
+        "label": "t:labels.currency_codes",
+        "info": "t:info.currency_codes",
+        "options": [
+          {
+            "value": "never",
+            "label": "t:options.currency_codes.never"
+          },
+          {
+            "value": "other",
+            "label": "t:options.currency_codes.other"
+          },
+          {
+            "value": "always",
+            "label": "t:options.currency_codes.always"
+          }
+        ],
+        "default": "other"
+      }
+    ]
+  },
+  {
     "name": "t:general.gift_card",
     "settings": [
       {

@@ -82,7 +82,7 @@
         {%- for allocation in item.line_level_discount_allocations -%}
           <li>
             {{ allocation.discount_application.title | escape }}
-            (−{{ allocation.amount | money }})
+            (−{% render 'money', amount: allocation.amount %})
           </li>
         {%- endfor -%}
       </ul>
@@ -112,11 +112,11 @@
   <div class="cart-line__price">
     {%- if item.original_line_price > item.final_line_price -%}
       <span class="visually-hidden">{{ 'products.product.sale_price' | t }}</span>
-      <span>{{ item.final_line_price | money }}</span>
+      <span>{% render 'money', amount: item.final_line_price %}</span>
       <span class="visually-hidden">{{ 'products.product.regular_price' | t }}</span>
-      <s class="cart-line__compare">{{ item.original_line_price | money }}</s>
+      <s class="cart-line__compare">{% render 'money', amount: item.original_line_price %}</s>
     {%- else -%}
-      <span>{{ item.final_line_price | money }}</span>
+      <span>{% render 'money', amount: item.final_line_price %}</span>
     {%- endif -%}
   </div>
 </div>
