@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import headerLiquid from "../../sections/header.liquid?raw";
 
 const stylesheet =
@@ -40,6 +40,27 @@ test("on a phone the search, account and cart icons sit edge to edge, evenly", a
   const [search, account, cart] = render();
   expect(account.left - search.right).toBe(0);
   expect(cart.left - account.right).toBe(0);
+});
+
+test("the account icon turns the accent colour on hover, like the other icons", async () => {
+  await page.viewport(390, 800);
+  // The theme hides the account component until Shopify's script defines it.
+  if (!customElements.get("shopify-account")) {
+    customElements.define("shopify-account", class extends HTMLElement {});
+  }
+  document.body.innerHTML = `
+    <style>
+      :root { --color-accent: rgb(168, 65, 15); --control-h: 44px; --space-2xs: 4px; --space-xs: 8px; --space-m: 16px; --content-grid: 20px 1fr 20px; }
+      ${stylesheet}
+    </style>
+    <header class="site-header"><div class="site-header__inner"><div class="site-header__tools">
+      <shopify-account class="site-header__account"><span slot="signed-out-avatar" class="site-header__account-avatar">a</span></shopify-account>
+    </div></div></header>`;
+  const avatar = document.querySelector(".site-header__account-avatar");
+  expect(getComputedStyle(avatar).color).not.toBe("rgb(168, 65, 15)");
+  await userEvent.hover(avatar);
+  expect(getComputedStyle(avatar).color).toBe("rgb(168, 65, 15)");
+  await userEvent.unhover(avatar);
 });
 
 test("on a desktop the icons keep a small gap", async () => {
