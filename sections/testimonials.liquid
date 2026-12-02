@@ -63,8 +63,6 @@
     --testimonials-clearance: calc(var(--space-xl) + var(--sticky-bar-h, 0px));
     grid-column: 2;
     padding-block: var(--space-xl) var(--testimonials-clearance);
-    /* Clears the section dots on narrow screens. */
-    padding-inline-end: var(--space-m);
   }
   .testimonials__heading,
   .testimonials__help {
@@ -92,9 +90,6 @@
     font-weight: var(--weight-ui);
   }
   @media (min-width: 700px) {
-    .testimonials__content {
-      padding-inline-end: 0;
-    }
     .testimonials__list {
       grid-template-columns: repeat(var(--testimonials-columns-mid), minmax(0, 1fr));
     }

@@ -17,13 +17,13 @@ const render = () => {
       ${stylesheet}
     </style>
     <header class="site-header"><div class="site-header__inner">
-      <span class="site-header__menu-button"><button style="width:44px;height:44px">m</button></span>
       <a class="site-header__logo site-header__name" href="/">Shop</a>
       <div class="site-header__tools">
         <span class="icon" style="width:44px;height:44px"></span>
         <shopify-store style="display:block"></shopify-store>
         <span class="icon" style="width:44px;height:44px"></span>
         <span class="icon" style="width:44px;height:44px"></span>
+        <span class="site-header__menu-button"><button class="icon" style="width:44px;height:44px;padding:0;border:0"></button></span>
       </div>
     </div></header>`;
   return [...document.querySelectorAll(".site-header__tools .icon")].map((el) =>
@@ -37,9 +37,22 @@ afterEach(() => {
 
 test("on a phone the search, account and cart icons sit edge to edge, evenly", async () => {
   await page.viewport(390, 800);
-  const [search, account, cart] = render();
+  const [search, account, cart, menu] = render();
   expect(account.left - search.right).toBe(0);
   expect(cart.left - account.right).toBe(0);
+  expect(menu.left - cart.right).toBe(0);
+});
+
+test("on a phone the logo stands alone on the left and the icons and menu button sit together on the right", async () => {
+  await page.viewport(390, 800);
+  const icons = render();
+  const logo = document
+    .querySelector(".site-header__logo")
+    .getBoundingClientRect();
+  const menu = icons.at(-1);
+  expect(logo.left).toBe(20);
+  expect(logo.right).toBeLessThan(icons[0].left);
+  expect(innerWidth - menu.right).toBe(20 - 8);
 });
 
 test("the account icon turns the accent colour on hover, like the other icons", async () => {
@@ -61,6 +74,13 @@ test("the account icon turns the accent colour on hover, like the other icons", 
   await userEvent.hover(avatar);
   expect(getComputedStyle(avatar).color).toBe("rgb(168, 65, 15)");
   await userEvent.unhover(avatar);
+});
+
+test("the menu button is only for phones: it is gone from 900px, where the menu row shows", async () => {
+  await page.viewport(900, 800);
+  render();
+  const wrapper = document.querySelector(".site-header__menu-button");
+  expect(getComputedStyle(wrapper).display).toBe("none");
 });
 
 test("on a desktop the icons keep a small gap", async () => {

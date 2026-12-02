@@ -77,6 +77,16 @@
     }
   }
 
+  /* A ring just around the icon, not a wide halo around the whole 44px target. */
+  .icon-button:focus-visible {
+    outline: var(--focus-ring-field);
+    outline-offset: -6px;
+  }
+
+  .icon-button--sm:focus-visible {
+    outline-offset: -4px;
+  }
+
   .icon-button:active:not(:disabled, [aria-disabled='true']) {
     color: var(--color-accent);
   }

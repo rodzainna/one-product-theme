@@ -41,7 +41,7 @@ const render = () => {
       :root { --space-xs: 8px; --space-2xs: 4px; --space-s: 12px; --space-m: 16px; --target-min: 24px;
         --radius-full: 999px; --radius-card: 12px; --color-border: #ddd; --color-background: #fff;
         --color-foreground: #000; --color-foreground-muted: #555; --color-hover: #eee;
-        --duration: 0s; --header-group-h: 120px; --ease: ease; --weight-ui: 600; --weight-heading: 700; --text-h4: 20px; --control-h: 44px; --leading-tight: 1.25; }
+        --duration: 0s; --header-group-h: 120px; --ease: ease; --weight-ui: 600; --weight-heading: 700; --color-accent: rgb(168, 65, 15); --font-body: Arial, sans-serif; --font-heading: Georgia, serif; --text-h4: 20px; --text-h3: 24px; --control-h: 44px; --leading-tight: 1.25; }
       ${stylesheet}
     </style>
     <button id="before" type="button">before</button>
@@ -211,6 +211,34 @@ describe("header row", () => {
   });
 });
 
+describe("menu link hover", () => {
+  test("a link turns the accent colour on hover with no underline", async () => {
+    render();
+    const link = inBar('.menu__link[href="#about"]');
+    expect(getComputedStyle(link).color).not.toBe("rgb(168, 65, 15)");
+    await userEvent.hover(link);
+    expect(getComputedStyle(link).color).toBe("rgb(168, 65, 15)");
+    expect(getComputedStyle(link).textDecorationLine).toBe("none");
+    await userEvent.unhover(link);
+  });
+
+  test("a third-level link also turns the accent colour on hover", async () => {
+    render();
+    await userEvent.click(page.elementLocator(bar("Shop submenu")));
+    const link = inBar('.menu__sublist .menu__link[href="#decaf"]');
+    await userEvent.hover(link);
+    expect(getComputedStyle(link).color).toBe("rgb(168, 65, 15)");
+    await userEvent.unhover(link);
+  });
+
+  test("the page you are on keeps its underline", () => {
+    render();
+    const link = inBar('.menu__link[href="#about"]');
+    link.setAttribute("aria-current", "page");
+    expect(getComputedStyle(link).textDecorationLine).toBe("underline");
+  });
+});
+
 describe("phone drawer", () => {
   test("the buttons expand their lists in place, and several can stay open", async () => {
     document.getElementById("MenuDrawer").showModal();
@@ -268,6 +296,8 @@ describe("phone drawer", () => {
       ".menu--drawer .menu__item > .menu__link",
     );
     expect(getComputedStyle(link).fontSize).toBe("20px");
+    expect(getComputedStyle(link).fontWeight).toBe("600");
+    expect(getComputedStyle(link).fontFamily).toContain("Arial");
     expect(link.getBoundingClientRect().height).toBe(44);
   });
 });

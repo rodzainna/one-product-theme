@@ -66,7 +66,13 @@
     overflow-wrap: anywhere;
   }
 
-  .menu__link:hover,
+  @media (hover: hover) {
+    .menu__link:hover,
+    .menu__sublist .menu__link:hover {
+      color: var(--color-accent);
+    }
+  }
+
   .menu__link[aria-current] {
     text-decoration: underline;
     text-underline-offset: 0.25em;
@@ -88,7 +94,7 @@
 
   @media (hover: hover) {
     .menu__toggle:hover {
-      background: var(--color-hover);
+      color: var(--color-accent);
     }
   }
 
@@ -176,15 +182,52 @@
     justify-content: space-between;
   }
 
+  .menu--drawer .menu__item {
+    border-block-end: 1px solid var(--color-border);
+  }
+
   .menu--drawer .menu__item > .menu__link {
     display: flex;
     flex: 1;
     align-items: center;
+    justify-content: space-between;
     min-block-size: var(--control-h);
-    font-family: var(--font-heading);
+    padding-inline-start: var(--space-xs);
+    border-inline-start: 3px solid transparent;
+    font-family: var(--font-body);
     font-size: var(--text-h4);
-    font-weight: var(--weight-heading);
+    font-weight: var(--weight-ui);
     line-height: var(--leading-tight);
+  }
+
+  /* An arrow on plain links; a link with a sub-menu has its own chevron button. */
+  .menu--drawer .menu__item:not([data-submenu]) > .menu__link::after {
+    content: '›' / '';
+    color: var(--color-foreground-muted);
+    font-size: var(--text-h4);
+    font-weight: var(--weight-body);
+  }
+
+  .menu--drawer .menu__item > .menu__link[aria-current]::after {
+    color: inherit;
+  }
+
+  @media (hover: hover) {
+    .menu--drawer .menu__item > .menu__link:hover::after {
+      color: inherit;
+    }
+  }
+
+  /* The arrow points the other way when the page reads right to left. */
+  .menu--drawer:dir(rtl) .menu__item:not([data-submenu]) > .menu__link::after {
+    content: '‹' / '';
+  }
+
+  /* The page you are on: accent colour and a bar, not an underline that looks like a hover. */
+  .menu--drawer .menu__item > .menu__link[aria-current] {
+    border-inline-start-color: var(--color-accent);
+    color: var(--color-accent);
+    text-decoration: none;
   }
 
   .menu--drawer .menu__submenu {
