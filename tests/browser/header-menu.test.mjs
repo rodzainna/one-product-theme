@@ -37,10 +37,11 @@ const menu = (variant, prefix) => `
 const render = () => {
   document.body.innerHTML = `
     <style>
+      * { box-sizing: border-box; }
       :root { --space-xs: 8px; --space-2xs: 4px; --space-s: 12px; --space-m: 16px; --target-min: 24px;
         --radius-full: 999px; --radius-card: 12px; --color-border: #ddd; --color-background: #fff;
         --color-foreground: #000; --color-foreground-muted: #555; --color-hover: #eee;
-        --duration: 0s; --header-group-h: 120px; --ease: ease; --weight-ui: 600; --weight-heading: 700; --text-h3: 24px; --leading-tight: 1.25; }
+        --duration: 0s; --header-group-h: 120px; --ease: ease; --weight-ui: 600; --weight-heading: 700; --text-h4: 20px; --control-h: 44px; --leading-tight: 1.25; }
       ${stylesheet}
     </style>
     <button id="before" type="button">before</button>
@@ -259,4 +260,14 @@ describe("phone drawer", () => {
       await expect.poll(() => dialog.open, { timeout: 5000 }).toBe(false);
     },
   );
+
+  test("the links are 20px, in a 44px touch row", async () => {
+    await page.viewport(390, 800);
+    document.getElementById("MenuDrawer").showModal();
+    const link = document.querySelector(
+      ".menu--drawer .menu__item > .menu__link",
+    );
+    expect(getComputedStyle(link).fontSize).toBe("20px");
+    expect(link.getBoundingClientRect().height).toBe(44);
+  });
 });
