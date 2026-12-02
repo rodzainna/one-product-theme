@@ -4,7 +4,7 @@
 
 An industry-agnostic Shopify theme for stores that sell one product. Every heading, image, colour and font comes from theme settings and blocks, so the same theme suits a coffee brand, a gadget or a skincare line.
 
-> **Status:** in development. Every section and standard page is built; the demo store, screenshots and video are coming.
+> **Status:** in development. Every section and standard page is built, and the coffee demo store is live. Screenshots and a video are coming.
 
 ## What it is
 
@@ -13,6 +13,10 @@ An industry-agnostic Shopify theme for stores that sell one product. Every headi
 - **Theme Store standards as the target.** It is being built to the Shopify Theme Store requirements (accessibility, performance, translations, required templates), without being submitted. The final audit, performance testing and the real-device browser pass are still to come.
 - **Online Store 2.0.** Sections, JSON templates and theme blocks, on top of the [Shopify Skeleton theme](https://github.com/Shopify/skeleton-theme) v1.0.0. The first commit is Skeleton without its `.github` folder, so everything after it is this theme's own work.
 
+## Demo store
+
+**Kalayo Beans**, a fictional single-origin coffee brand, runs on this theme, on a Shopify development store: [one-product-coffee.myshopify.com](https://one-product-coffee.myshopify.com). The storefront is password protected: enter `12345` when asked. Orders aren't fulfilled.
+
 ## Features
 
 - **Product page:** variant picker (pills, dropdown or swatches), price states with compare-at and unit price, tax line, selling plans, pickup availability, a gallery with images, video, YouTube, Vimeo and 3D, and a sticky add-to-cart bar.
@@ -20,6 +24,7 @@ An industry-agnostic Shopify theme for stores that sell one product. Every headi
 - **Home and story sections:** hero (image or video), feature list, link tiles, image with text, FAQ, testimonials, review wall, comparison table, contact form and custom Liquid.
 - **Standard pages:** collection with filters and sort, collection list, search with predictive results, blog and article with comments, policy pages, 404, password page and a gift card page with a QR code.
 - **Site-wide:** announcement bar, sticky header, phone menu, country and language selectors, footer with newsletter, SEO and social metadata.
+- **Editor-friendly:** reviews, questions, comparison rows and footer columns can all be added from the editor's Add block list, and prices can show their currency code for other currencies.
 - **Design controls:** five colours per colour scheme, font pickers, fluid type and spacing, button and card radius, and optional scroll snap, stacking and parallax.
 
 ## How it's built
@@ -125,7 +130,7 @@ The store tests (`pnpm test:store`) aren't part of CI: they need a live Shopify 
 
 ## Roadmap
 
-- A coffee demo store with a README gallery and a video.
+- Screenshots and a short video of the coffee demo store in this README.
 - Gadget and skincare presets, to show the same theme works across industries with settings and content only.
 
 ## Author
