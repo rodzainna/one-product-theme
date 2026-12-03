@@ -18,7 +18,7 @@
     {%- if block.settings.heading != blank -%}
       <h2 class="footer-menu__heading" id="{{ block.id }}-heading">{{ block.settings.heading | escape }}</h2>
     {%- endif -%}
-    <ul class="footer-menu__list">
+    <ul class="footer-menu__list{% if block.settings.menu.links.size > 4 %} footer-menu__list--split{% endif %}">
       {%- for link in block.settings.menu.links -%}
         <li>
           <a
@@ -50,6 +50,16 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  /* A long list runs in two balanced columns, or one when the column is too narrow for two. */
+  .footer-menu__list--split {
+    columns: 2 8rem;
+    column-gap: var(--space-m);
+  }
+
+  .footer-menu__list--split > li {
+    break-inside: avoid;
   }
 
   .footer-menu__link {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import aboutLiquid from "../../blocks/_footer-about.liquid?raw";
 import menuLiquid from "../../blocks/_footer-menu.liquid?raw";
 import newsletterLiquid from "../../blocks/_newsletter.liquid?raw";
@@ -21,7 +21,7 @@ const render = ({ name = "Kalayo Coffee" } = {}) => {
       :root { --space-2xs: 4px; --space-xs: 8px; --space-s: 12px; --space-m: 16px; --space-l: 32px; --space-xl: 48px;
         --content-width: min(1200px, calc(100% - 40px)); --control-h: 44px; --target-min: 24px; --radius-input: 8px;
         --text-caption: 13px; --text-small: 14px; --text-lg: 18px; --text-h4: 22px; --leading-heading: 1.15;
-        --color-border: #444; --color-foreground: #fff; --color-foreground-muted: #bbb; --color-hover: rgb(255 255 255 / 0.1);
+        --color-border: #444; --color-foreground: #fff; --color-foreground-muted: #bbb; --color-hover: rgb(255 255 255 / 0.1); --color-accent: rgb(224, 122, 63);
         --control-pad-y: 4px; --control-pad-xs: 8px; --control-pad-s: 12px; --control-h-sm: 32px; --field-gap: 8px; --radius-button: 999px;
         --color-button: #e07a3f; --color-button-text: #1c130e; --color-background: #1c130e; --font-body: sans-serif; --weight-body: 400; --weight-ui: 600;
         --text-body: 16px; --leading-tight: 1.25; --leading-normal: 1.5; --duration: 0.2s; --ease: ease; --color-control-border: #888; --color-error: #f88; --radius-input: 8px; }
@@ -138,6 +138,73 @@ describe("columns", () => {
       box(".footer-about").bottom,
     );
     expect(box(".footer-menu").left).toBe(box(".footer-about").left);
+  });
+});
+
+describe("social icons", () => {
+  const link = () => document.querySelector(".footer-about__social-link");
+
+  test("change colour on hover, with no box behind them", async () => {
+    await page.viewport(1366, 800);
+    const normal = getComputedStyle(link()).color;
+    expect(normal).not.toBe("rgb(224, 122, 63)");
+    await userEvent.hover(link());
+    await expect
+      .poll(() => getComputedStyle(link()).color)
+      .toBe("rgb(224, 122, 63)");
+    expect(getComputedStyle(link()).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    await userEvent.unhover(link());
+    await expect.poll(() => getComputedStyle(link()).color).toBe(normal);
+  });
+});
+
+describe("a long menu", () => {
+  const fill = (count, split) => {
+    const list = document.querySelector(".footer-menu__list");
+    list.classList.toggle("footer-menu__list--split", split);
+    list.innerHTML = Array.from(
+      { length: count },
+      (_, index) =>
+        `<li><a class="footer-menu__link" href="#">Link ${index + 1}</a></li>`,
+    ).join("");
+    return [...list.querySelectorAll("a")].map((link) =>
+      link.getBoundingClientRect(),
+    );
+  };
+
+  test("is marked as split only above four links", () => {
+    expect(menuLiquid).toMatch(
+      /links\.size\s*>\s*4\s*%\}\s*footer-menu__list--split/,
+    );
+  });
+
+  test.each([1366, 390])(
+    "runs 7 links in two columns, 4 then 3, at %ipx",
+    async (width) => {
+      await page.viewport(width, 800);
+      const links = fill(7, true);
+      const lefts = new Set(links.map((link) => Math.round(link.left)));
+      expect(lefts.size).toBe(2);
+      expect(links[3].left).toBe(links[0].left);
+      expect(links[4].left).toBeGreaterThan(links[3].right - 1);
+      expect(links[4].top).toBeCloseTo(links[0].top, 0);
+      expect(box(".footer-menu").right).toBeLessThanOrEqual(width);
+    },
+  );
+
+  test("runs 5 links in two columns, 3 then 2", async () => {
+    await page.viewport(1366, 800);
+    const links = fill(5, true);
+    expect(links[2].left).toBe(links[0].left);
+    expect(links[3].left).toBeGreaterThan(links[2].right - 1);
+    expect(links[3].top).toBeCloseTo(links[0].top, 0);
+  });
+
+  test("drops to one column when there is no room for two", async () => {
+    await page.viewport(1366, 800);
+    document.querySelector(".footer-menu").style.width = "10rem";
+    const links = fill(7, true);
+    expect(new Set(links.map((link) => Math.round(link.left))).size).toBe(1);
   });
 });
 
