@@ -141,6 +141,56 @@ describe("columns", () => {
   });
 });
 
+describe("a long menu", () => {
+  const fill = (count, split) => {
+    const list = document.querySelector(".footer-menu__list");
+    list.classList.toggle("footer-menu__list--split", split);
+    list.innerHTML = Array.from(
+      { length: count },
+      (_, index) =>
+        `<li><a class="footer-menu__link" href="#">Link ${index + 1}</a></li>`,
+    ).join("");
+    return [...list.querySelectorAll("a")].map((link) =>
+      link.getBoundingClientRect(),
+    );
+  };
+
+  test("is marked as split only above four links", () => {
+    expect(menuLiquid).toMatch(
+      /links\.size\s*>\s*4\s*%\}\s*footer-menu__list--split/,
+    );
+  });
+
+  test.each([1366, 390])(
+    "runs 7 links in two columns, 4 then 3, at %ipx",
+    async (width) => {
+      await page.viewport(width, 800);
+      const links = fill(7, true);
+      const lefts = new Set(links.map((link) => Math.round(link.left)));
+      expect(lefts.size).toBe(2);
+      expect(links[3].left).toBe(links[0].left);
+      expect(links[4].left).toBeGreaterThan(links[3].right - 1);
+      expect(links[4].top).toBeCloseTo(links[0].top, 0);
+      expect(box(".footer-menu").right).toBeLessThanOrEqual(width);
+    },
+  );
+
+  test("runs 5 links in two columns, 3 then 2", async () => {
+    await page.viewport(1366, 800);
+    const links = fill(5, true);
+    expect(links[2].left).toBe(links[0].left);
+    expect(links[3].left).toBeGreaterThan(links[2].right - 1);
+    expect(links[3].top).toBeCloseTo(links[0].top, 0);
+  });
+
+  test("drops to one column when there is no room for two", async () => {
+    await page.viewport(1366, 800);
+    document.querySelector(".footer-menu").style.width = "10rem";
+    const links = fill(7, true);
+    expect(new Set(links.map((link) => Math.round(link.left))).size).toBe(1);
+  });
+});
+
 describe("newsletter", () => {
   test("gets the widest column, with its field and button on one row", async () => {
     await page.viewport(1366, 800);
