@@ -106,12 +106,18 @@
     padding: var(--space-2xs);
     border-radius: var(--radius-input);
     color: inherit;
+    transition: color var(--duration) var(--ease);
   }
 
+  /* No box behind the icon: it takes the accent colour on hover and press. */
   @media (hover: hover) {
     .footer-about__social-link:hover {
-      background: var(--color-hover);
+      color: var(--color-accent);
     }
+  }
+
+  .footer-about__social-link:active {
+    color: var(--color-accent);
   }
 {% endstylesheet %}
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import aboutLiquid from "../../blocks/_footer-about.liquid?raw";
 import menuLiquid from "../../blocks/_footer-menu.liquid?raw";
 import newsletterLiquid from "../../blocks/_newsletter.liquid?raw";
@@ -21,7 +21,7 @@ const render = ({ name = "Kalayo Coffee" } = {}) => {
       :root { --space-2xs: 4px; --space-xs: 8px; --space-s: 12px; --space-m: 16px; --space-l: 32px; --space-xl: 48px;
         --content-width: min(1200px, calc(100% - 40px)); --control-h: 44px; --target-min: 24px; --radius-input: 8px;
         --text-caption: 13px; --text-small: 14px; --text-lg: 18px; --text-h4: 22px; --leading-heading: 1.15;
-        --color-border: #444; --color-foreground: #fff; --color-foreground-muted: #bbb; --color-hover: rgb(255 255 255 / 0.1);
+        --color-border: #444; --color-foreground: #fff; --color-foreground-muted: #bbb; --color-hover: rgb(255 255 255 / 0.1); --color-accent: rgb(224, 122, 63);
         --control-pad-y: 4px; --control-pad-xs: 8px; --control-pad-s: 12px; --control-h-sm: 32px; --field-gap: 8px; --radius-button: 999px;
         --color-button: #e07a3f; --color-button-text: #1c130e; --color-background: #1c130e; --font-body: sans-serif; --weight-body: 400; --weight-ui: 600;
         --text-body: 16px; --leading-tight: 1.25; --leading-normal: 1.5; --duration: 0.2s; --ease: ease; --color-control-border: #888; --color-error: #f88; --radius-input: 8px; }
@@ -138,6 +138,23 @@ describe("columns", () => {
       box(".footer-about").bottom,
     );
     expect(box(".footer-menu").left).toBe(box(".footer-about").left);
+  });
+});
+
+describe("social icons", () => {
+  const link = () => document.querySelector(".footer-about__social-link");
+
+  test("change colour on hover, with no box behind them", async () => {
+    await page.viewport(1366, 800);
+    const normal = getComputedStyle(link()).color;
+    expect(normal).not.toBe("rgb(224, 122, 63)");
+    await userEvent.hover(link());
+    await expect
+      .poll(() => getComputedStyle(link()).color)
+      .toBe("rgb(224, 122, 63)");
+    expect(getComputedStyle(link()).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    await userEvent.unhover(link());
+    await expect.poll(() => getComputedStyle(link()).color).toBe(normal);
   });
 });
 
