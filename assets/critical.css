@@ -560,7 +560,7 @@ main
     scroll-snap-align: none;
   }
 
-  /* Narrow screens keep content clear of the dots: one hit area plus a gap either side. Not the header, so it doesn't shift between pages. */
+  /* Wide screens with a mouse keep content clear of the dots: one hit area plus a gap either side. Not the header, so it doesn't shift between pages. */
   .dots :is(main, .footer-group) {
     --page-gutter: max(var(--page-margin), calc(24px + var(--space-xs) * 2));
   }

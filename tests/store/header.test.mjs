@@ -45,7 +45,7 @@ describe("header group", () => {
       /<button[^>]*aria-label="Open menu"[^>]*data-dialog-open="MenuDrawer"/,
     );
     expect(html).toMatch(
-      /<dialog\s+class="dialog dialog--drawer dialog--drawer-start"\s+id="MenuDrawer"/,
+      /<dialog\s+class="dialog dialog--drawer"\s+id="MenuDrawer"/,
     );
   });
 

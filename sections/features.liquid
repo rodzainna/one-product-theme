@@ -77,8 +77,6 @@
     position: relative;
     grid-column: 2;
     padding-block: var(--space-2xl);
-    /* Clears the section dots on narrow screens. */
-    padding-inline-end: var(--space-m);
   }
   .features__heading {
     margin: 0;
@@ -89,9 +87,6 @@
     margin: var(--space-l) 0 0;
   }
   @media (min-width: 700px) {
-    .features__content {
-      padding-inline-end: 0;
-    }
     .features__list {
       grid-template-columns: repeat(var(--features-columns-mid), minmax(0, 1fr));
     }

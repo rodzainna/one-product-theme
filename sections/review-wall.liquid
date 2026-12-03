@@ -36,8 +36,6 @@
 
     grid-column: 2;
     padding-block: var(--space-xl) var(--review-wall-clearance);
-    /* Clears the section dots on narrow screens. */
-    padding-inline-end: var(--space-m);
   }
   .review-wall__heading,
   .review-wall__text {
@@ -77,9 +75,6 @@
     grid-column: 1 / -1;
   }
   @media (min-width: 700px) {
-    .review-wall__content {
-      padding-inline-end: 0;
-    }
     .review-wall__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

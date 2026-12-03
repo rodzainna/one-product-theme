@@ -12,7 +12,7 @@ beforeEach(() => {
     <style>
       :root { --control-h: 44px; --control-h-sm: 32px; --radius-full: 999px; --duration: 0s; --ease: ease;
         --color-foreground: rgb(0, 0, 0); --color-accent: rgb(168, 65, 15); --color-hover: rgba(0, 0, 0, 0.08);
-        --color-active: rgba(0, 0, 0, 0.14); --badge-size: 16px; --badge-pad: 4px; --color-background: #fff;
+        --color-active: rgba(0, 0, 0, 0.14); --focus-ring-field: 2px solid rgb(168, 65, 15); --badge-size: 16px; --badge-pad: 4px; --color-background: #fff;
         --text-caption: 12px; --weight-ui: 600; --leading-none: 1; }
       body { color: var(--color-foreground); }
       ${stylesheet}
@@ -49,4 +49,13 @@ test.each([
   await userEvent.hover(search, { force: true });
   expect(style("Search").color).toBe("rgb(0, 0, 0)");
   await userEvent.unhover(search);
+});
+
+test("the keyboard focus ring is a thin ring inside the button, not a wide halo", async () => {
+  await userEvent.keyboard("{Tab}");
+  const search = document.querySelector('[aria-label="Search"]');
+  expect(document.activeElement).toBe(search);
+  const ring = getComputedStyle(search);
+  expect(ring.outlineWidth).toBe("2px");
+  expect(ring.outlineOffset).toBe("-6px");
 });

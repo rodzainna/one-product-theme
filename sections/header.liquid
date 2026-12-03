@@ -6,17 +6,6 @@
 
 <header class="site-header full-width color-{{ section.settings.color_scheme }}">
   <div class="site-header__inner">
-    {%- if section.settings.menu.links.size > 0 -%}
-      <span class="site-header__menu-button">
-        {%- assign menu_label = 'header.open_menu' | t -%}
-        {%- render 'icon-button',
-          icon: 'menu',
-          label: menu_label,
-          attributes: 'data-dialog-open="MenuDrawer" aria-haspopup="dialog"'
-        -%}
-      </span>
-    {%- endif -%}
-
     {%- if section.settings.logo != blank -%}
       {%- assign logo_file_width = section.settings.logo_width | times: 3 -%}
       {%- assign logo_sizes = section.settings.logo_width | append: 'px' -%}
@@ -85,6 +74,16 @@
       <span id="CartIcon-{{ section.id }}" data-cart-region data-cart-icon>
         {%- render 'icon-button', icon: 'cart', label: cart_label, url: routes.cart_url, badge: cart.item_count -%}
       </span>
+      {%- if section.settings.menu.links.size > 0 -%}
+        <span class="site-header__menu-button">
+          {%- assign menu_label = 'header.open_menu' | t -%}
+          {%- render 'icon-button',
+            icon: 'menu',
+            label: menu_label,
+            attributes: 'data-dialog-open="MenuDrawer" aria-haspopup="dialog"'
+          -%}
+        </span>
+      {%- endif -%}
     </div>
   </div>
 </header>
@@ -111,7 +110,7 @@
     title: drawer_title,
     content: drawer_menu,
     footer: drawer_footer,
-    class: 'dialog--drawer dialog--drawer-start'
+    class: 'dialog--drawer'
   -%}
   <script src="{{ 'header-menu.js' | asset_url }}" type="module"></script>
 {%- endif -%}
@@ -201,9 +200,13 @@
   .site-header__account:defined + .site-header__account-link {
     display: none;
   }
-  /* Phones: the menu button opens the drawer instead of the row of links. */
+  /* The panel's title is the biggest text in it, above the links. */
+  #MenuDrawer .dialog__title {
+    font-size: var(--text-h3);
+  }
+  /* Phones: the menu button ends the icon group and opens the drawer instead of the row of links. */
   .site-header__menu-button {
-    margin-inline-start: calc(var(--space-xs) * -1);
+    margin-inline-end: calc(var(--space-xs) * -1);
   }
   @media (min-width: 900px) {
     .site-header__menu-button {

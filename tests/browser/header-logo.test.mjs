@@ -7,7 +7,7 @@ const stylesheet =
     /{%-?\s*stylesheet\s*-?%}([\s\S]*?){%-?\s*endstylesheet\s*-?%}/,
   )?.[1] ?? "";
 
-// The header's row on a phone: the menu button, the store name, and the account and cart icons.
+// The header's row on a phone: the store name, then the account and cart icons and the menu button.
 const render = (name) => {
   document.body.innerHTML = `
     <style>
@@ -17,9 +17,9 @@ const render = (name) => {
       ${stylesheet}
     </style>
     <header class="site-header"><div class="site-header__inner">
-      <span class="site-header__menu-button"><button style="width:44px;height:44px">m</button></span>
       <a class="site-header__logo site-header__name" href="/">${name}</a>
-      <div class="site-header__tools"><span style="width:44px;height:44px"></span><span style="width:44px;height:44px"></span></div>
+      <div class="site-header__tools"><span style="width:44px;height:44px"></span><span style="width:44px;height:44px"></span>
+        <span class="site-header__menu-button"><button style="width:44px;height:44px">m</button></span></div>
     </div></header>`;
   return document.querySelector(".site-header__name");
 };
