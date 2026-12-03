@@ -23,11 +23,13 @@
     tabindex="-1" autofocus
   {% endif %}
 >
-  {%- if type == 'error' -%}
-    {%- render 'icon', name: 'alert' -%}
-  {%- else -%}
-    {%- render 'icon', name: 'check' -%}
-  {%- endif -%}
+  <span class="message__badge">
+    {%- if type == 'error' -%}
+      {%- render 'icon', name: 'alert' -%}
+    {%- else -%}
+      {%- render 'icon', name: 'check' -%}
+    {%- endif -%}
+  </span>
   <div class="message__body">
     {%- if text != blank -%}
       <p>{{ text | escape_once }}</p>
@@ -60,9 +62,11 @@
 {% stylesheet %}
   .message {
     display: flex;
-    gap: var(--control-pad-xs);
+    gap: var(--control-pad-s);
+    align-items: flex-start;
     padding: var(--control-pad-s);
-    border: 1px solid var(--message-color);
+    border: 1px solid color-mix(in srgb, var(--message-color) 40%, transparent);
+    border-inline-start: 4px solid var(--message-color);
     border-radius: var(--radius-input);
     background: color-mix(in srgb, var(--message-color) 8%, transparent);
     line-height: var(--leading-normal);
@@ -76,9 +80,28 @@
     --message-color: var(--color-success);
   }
 
-  .message .icon {
-    margin-block-start: 0.125rem;
-    color: var(--message-color);
+  /* A filled circle; the icon takes the page colour so it reads in light and dark schemes. */
+  .message__badge {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--control-h-sm);
+    block-size: var(--control-h-sm);
+    border-radius: var(--radius-full);
+    background: var(--message-color);
+    color: var(--color-background);
+  }
+
+  .message__body {
+    display: grid;
+    align-content: center;
+    min-block-size: var(--control-h-sm);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .message__body > p {
+    font-weight: var(--weight-ui);
   }
 
   .message__body ul {

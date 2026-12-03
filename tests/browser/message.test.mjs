@@ -1,0 +1,172 @@
+import { afterEach, describe, expect, test } from "vitest";
+import { page } from "vitest/browser";
+import iconLiquid from "../../snippets/icon.liquid?raw";
+import messageLiquid from "../../snippets/message.liquid?raw";
+
+const stylesheet = (liquid) =>
+  liquid.match(
+    /{%-?\s*stylesheet\s*-?%}([\s\S]*?){%-?\s*endstylesheet\s*-?%}/,
+  )[1];
+
+const tokens = (
+  scheme,
+) => `:root { --space-s: 12px; --control-pad-xs: 8px; --control-pad-s: 12px; --control-pad-m: 16px;
+  --control-h-sm: 32px; --field-gap: 8px; --radius-input: 8px; --radius-full: 999px; --leading-normal: 1.5;
+  --weight-ui: 600; --font-body: Arial, "Liberation Sans", sans-serif; --color-foreground: ${scheme.foreground};
+  --color-background: ${scheme.background}; --color-success: ${scheme.success}; --color-error: ${scheme.error}; }
+  p, ul { margin: 0; }
+  body { margin: 0; font: 16px var(--font-body); background: var(--color-background); color: var(--color-foreground); }`;
+const light = {
+  background: "#ffffff",
+  foreground: "#1a1a1a",
+  success: "#1c5c32",
+  error: "#8f1f13",
+};
+const dark = {
+  background: "#181410",
+  foreground: "#f4efe8",
+  success: "#8fd6a0",
+  error: "#ff9c8a",
+};
+
+const check = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5 9-10"/></svg>`;
+const render = ({ type = "success", body, scheme = light, dir = "ltr" }) => {
+  document.documentElement.dir = dir;
+  document.body.innerHTML = `
+    <style>${tokens(scheme)}${stylesheet(iconLiquid)}${stylesheet(messageLiquid)}</style>
+    <div class="message message--${type}" role="${type === "error" ? "alert" : "status"}">
+      <span class="message__badge">${check}</span>
+      <div class="message__body">${body}</div>
+    </div>`;
+  const box = (selector) =>
+    document.querySelector(selector).getBoundingClientRect();
+  return { box, style: (s) => getComputedStyle(document.querySelector(s)) };
+};
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  document.documentElement.dir = "ltr";
+});
+
+describe("the markup", () => {
+  test("puts the icon inside a badge, for both kinds", () => {
+    expect(messageLiquid).toMatch(
+      /<span class="message__badge">\s*{%-\s*if type == 'error'\s*-%}\s*{%-\s*render 'icon', name: 'alert'[\s\S]*?render 'icon', name: 'check'[\s\S]*?<\/span>/,
+    );
+  });
+});
+
+describe("the badge", () => {
+  test("is a 32px circle with the icon centred in it", () => {
+    const ui = render({ body: "<p>Thanks for subscribing.</p>" });
+    const badge = ui.box(".message__badge");
+    const icon = ui.box(".icon");
+    expect(badge.width).toBe(32);
+    expect(badge.height).toBe(32);
+    expect(
+      parseFloat(ui.style(".message__badge").borderTopLeftRadius),
+    ).toBeGreaterThanOrEqual(16);
+    expect(icon.left + icon.width / 2).toBeCloseTo(
+      badge.left + badge.width / 2,
+      0,
+    );
+    expect(icon.top + icon.height / 2).toBeCloseTo(
+      badge.top + badge.height / 2,
+      0,
+    );
+  });
+
+  test.each([
+    ["light", light],
+    ["dark", dark],
+  ])(
+    "is filled with the message colour and the icon in the page colour, %s scheme",
+    (_name, scheme) => {
+      for (const [type, color] of [
+        ["success", scheme.success],
+        ["error", scheme.error],
+      ]) {
+        const ui = render({ type, body: "<p>Hi</p>", scheme });
+        const probe = document.createElement("span");
+        probe.style.color = color;
+        document.body.append(probe);
+        const expected = getComputedStyle(probe).color;
+        probe.style.color = scheme.background;
+        const background = getComputedStyle(probe).color;
+        probe.remove();
+        expect(ui.style(".message__badge").backgroundColor).toBe(expected);
+        expect(ui.style(".message__badge").color).toBe(background);
+      }
+    },
+  );
+});
+
+describe("the box", () => {
+  test("has a thicker edge on the start side only, in the message colour", () => {
+    const ui = render({ body: "<p>Hi</p>" });
+    const style = ui.style(".message");
+    expect(style.borderInlineStartWidth).toBe("4px");
+    expect(style.borderInlineEndWidth).toBe("1px");
+    expect(style.borderLeftColor).toBe("rgb(28, 92, 50)");
+  });
+
+  test("puts that edge on the right in a right-to-left page", () => {
+    const ui = render({ body: "<p>Hi</p>", dir: "rtl" });
+    expect(ui.style(".message").borderRightWidth).toBe("4px");
+    expect(ui.style(".message").borderLeftWidth).toBe("1px");
+  });
+});
+
+describe("the text", () => {
+  test("a one-line message is centred on the badge and semibold", () => {
+    const ui = render({ body: "<p>Thanks for subscribing.</p>" });
+    const badge = ui.box(".message__badge");
+    const text = ui.box(".message__body p");
+    expect(text.top + text.height / 2).toBeCloseTo(
+      badge.top + badge.height / 2,
+      0,
+    );
+    expect(ui.style(".message__body p").fontWeight).toBe("600");
+  });
+
+  test("a list of errors keeps normal weight and starts level with the badge", () => {
+    const ui = render({
+      type: "error",
+      body: "<ul><li>Email is invalid</li><li>Message can't be blank</li></ul>",
+    });
+    expect(ui.style(".message__body li").fontWeight).toBe("400");
+    expect(ui.box(".message__badge").top).toBeLessThanOrEqual(
+      ui.box(".message").top + 13,
+    );
+    expect(ui.box(".message__body").height).toBeGreaterThan(40);
+  });
+
+  test.each([320, 390])(
+    "a very long word stays inside the box at %ipx",
+    async (width) => {
+      await page.viewport(width, 700);
+      render({ body: `<p>${"Supercalifragilistic".repeat(6)}</p>` });
+      const message = document
+        .querySelector(".message")
+        .getBoundingClientRect();
+      expect(message.right).toBeLessThanOrEqual(width);
+      expect(
+        document.querySelector(".message__body p").getBoundingClientRect()
+          .right,
+      ).toBeLessThanOrEqual(message.right);
+    },
+  );
+
+  test("a very long word in the error list stays inside the box too", async () => {
+    await page.viewport(320, 700);
+    render({
+      type: "error",
+      body: `<ul><li><a href="#">${"Supercalifragilistic".repeat(6)}</a></li></ul>`,
+    });
+    const message = document.querySelector(".message").getBoundingClientRect();
+    expect(message.right).toBeLessThanOrEqual(320);
+    expect(
+      document.querySelector(".message__body li").getBoundingClientRect().right,
+    ).toBeLessThanOrEqual(message.right);
+  });
+});
