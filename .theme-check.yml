@@ -1,1 +1,5 @@
 extends: theme-check:recommended
+
+# The snippets document optional options (disabled, hint, error...) that no page uses yet.
+UnusedDocParam:
+  enabled: false

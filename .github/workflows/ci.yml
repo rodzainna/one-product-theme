@@ -19,7 +19,7 @@ permissions:
 
 env:
   HUSKY: "0"
-  SHOPIFY_CLI_VERSION: 5.0.2
+  SHOPIFY_CLI_VERSION: 5.2.0
   SHOPIFY_CLI_NO_ANALYTICS: "1"
 
 jobs:
