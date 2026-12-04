@@ -1,8 +1,9 @@
 {% doc %}
   Renders the country and language selectors, each in its own localization form and only when
-  the store offers more than one choice. Options read as short codes (AU · AUD, EN) with the full
-  name as their accessible name. With scripting a change submits the form
-  (assets/select-form.js), except while arrowing through the options; then, or without scripting, an Update button does.
+  the store offers more than one choice. Options read as short codes (AU · AUD, EN); their accessible
+  name starts with that visible text and adds the full name (AU · AUD, Australia), as WCAG 2.5.3 asks.
+  With scripting a change submits the form (assets/select-form.js), except while arrowing through the
+  options; then, or without scripting, an Update button does.
   https://shopify.dev/docs/storefronts/themes/markets/multiple-currencies-languages
 
   @param {string} id - Unique prefix for the form and field ids, such as Header
@@ -26,7 +27,7 @@
         {%- for country in localization.available_countries -%}
           <option
             value="{{ country.iso_code }}"
-            aria-label="{{ country.name | escape }} ({{ country.currency.iso_code }})"
+            aria-label="{{ country.iso_code }} · {{ country.currency.iso_code }}, {{ country.name | escape }}"
             {% if country.iso_code == localization.country.iso_code %}
               selected
             {% endif %}
@@ -67,7 +68,7 @@
           <option
             value="{{ language.iso_code }}"
             lang="{{ language.iso_code }}"
-            aria-label="{{ language_first | append: language_rest | escape }}"
+            aria-label="{{ language.iso_code | upcase }}, {{ language_first | append: language_rest | escape }}"
             {% if language.iso_code == localization.language.iso_code %}
               selected
             {% endif %}
