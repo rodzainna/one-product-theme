@@ -82,6 +82,8 @@ The tests that need a Shopify store are covered under [Testing](#testing).
 | `tests/`     | `tests/*.test.mjs` run in Node, `tests/browser/` in three browsers, `tests/store/` against a store |
 | `scripts/`   | The CSS guard, the test store setup and the Markdown-only check                                    |
 | `.github/`   | CI workflow and Dependabot config                                                                  |
+| `.husky/`    | Git hooks: commit message check, formatting on commit, checks before push                          |
+| `docs/`      | Screenshots for this README                                                                        |
 
 ## Testing
 
@@ -140,6 +142,7 @@ The store tests (`pnpm test:store`) aren't part of CI: they need a live Shopify 
 
 - **Automated today:** the browser tests run in Chromium, Firefox and WebKit, in CI and in the pre-push hook.
 - **Checked by hand:** axe (WCAG 2.2 AA and best practice) on the collection, collection list, search, blog, article, plain, policy, 404, password and gift card pages, at four widths from 320px to 1366px in all three engines. The home, product, cart and story pages (about, FAQ, contact, compare and reviews) haven't had that full run yet. axe isn't part of CI.
+- **Lighthouse:** the accessibility category scores 100 at phone size on the coffee demo store's home, product, cart, about, reviews, compare, FAQ, contact and blog pages (December 2026). Performance wasn't part of that run.
 - **Not verified yet:** performance, real Safari and iPhone, in-app browsers, and screen readers (VoiceOver and NVDA). These checks are planned before launch.
 
 ## Roadmap
