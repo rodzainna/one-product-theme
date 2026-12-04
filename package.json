@@ -22,12 +22,12 @@
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
-    "@shopify/prettier-plugin-liquid": "^1.11.6",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@shopify/prettier-plugin-liquid": "^1.11.7",
     "@vitest/browser-playwright": "^5.1.2",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.2",
+    "lint-staged": "^17.6.3",
     "playwright": "^1.65.1",
     "prettier": "^3.10.1",
     "stylelint": "^18.1.0",
