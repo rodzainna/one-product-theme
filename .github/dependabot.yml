@@ -1,13 +1,20 @@
 version: 2
 
 updates:
-  # Minor and patch updates arrive as one pull request a week; each major update gets its own.
+  # Minor and patch updates arrive as one pull request a week. Major updates get their own
+  # pull request, except for packages that must move together, which share one.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
       day: monday
     groups:
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
+        update-types: [major]
+      commitlint:
+        patterns: ["@commitlint/*"]
+        update-types: [major]
       dev-tools:
         patterns: ["*"]
         update-types: [minor, patch]
@@ -16,6 +23,7 @@ updates:
       include: scope
 
   # The workflows pin actions to commit SHAs, so this is what keeps them current.
+  # Minor and patch updates are grouped; each major update gets its own pull request.
   - package-ecosystem: github-actions
     directories: [/, /.github/actions/setup]
     schedule:
@@ -24,5 +32,6 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: [minor, patch]
     commit-message:
       prefix: ci
