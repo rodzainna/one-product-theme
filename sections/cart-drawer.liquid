@@ -37,7 +37,10 @@
           assign note_attributes = 'form="' | append: form_id | append: '" data-cart-note'
         -%}
         <details class="cart-drawer__note" id="CartDrawerNote" data-cart-keep {% if cart.note != blank %}open{% endif %}>
-          <summary>{{ 'cart.note_toggle' | t }}</summary>
+          <summary>
+            <span class="cart-drawer__note-label">{{ 'cart.note_toggle' | t }}</span>
+            <span class="cart-drawer__note-icon">{% render 'icon', name: 'chevron-down', size: 'sm' %}</span>
+          </summary>
           {% render 'input',
             id: note_id,
             label: note_label,
@@ -93,13 +96,43 @@
   }
 
   .cart-drawer__note summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--control-pad-m);
     min-height: var(--target-min);
-    cursor: pointer;
+    border-radius: var(--radius-xs);
     font-weight: var(--weight-ui);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .cart-drawer__note summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .cart-drawer__note summary:hover {
+    text-decoration: underline;
   }
 
   .cart-drawer__note[open] summary {
     margin-block-end: var(--space-xs);
+  }
+
+  .cart-drawer__note-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .cart-drawer__note-icon {
+    display: flex;
+    flex: none;
+    color: var(--color-foreground-muted);
+    transition: rotate var(--duration) var(--ease);
+  }
+
+  .cart-drawer__note[open] .cart-drawer__note-icon {
+    rotate: 180deg;
   }
 {% endstylesheet %}
 
