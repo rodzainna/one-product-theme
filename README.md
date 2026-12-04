@@ -4,7 +4,21 @@
 
 An industry-agnostic Shopify theme for stores that sell one product. Every heading, image, colour and font comes from theme settings and blocks, so the same theme suits a coffee brand, a gadget or a skincare line.
 
-> **Status:** in development. Every section and standard page is built, and the coffee demo store is live. Screenshots and a video are coming.
+> **Status:** in development. Every section and standard page is built, and the coffee demo store is live. A video is coming.
+
+<p>
+  <img src="docs/screenshots/home-desktop.webp" width="75.3%" alt="Kalayo Beans home page on a desktop: announcement bar, header with menu and country selector, and a hero reading &quot;Fire-roasted. Mountain-grown.&quot; over a coffee cup photo, with a Shop now button">
+  <img src="docs/screenshots/home-phone.webp" width="21.7%" alt="The same home page on a phone, with the menu button in the header">
+</p>
+
+<p>
+  <img src="docs/screenshots/product-phone.webp" width="24%" alt="Product page on a phone: bag photo gallery, title, price A$22.00 with a unit price per 100g, and size pills">
+  <img src="docs/screenshots/cart-drawer-phone.webp" width="24%" alt="Cart drawer on a phone with one bag, quantity buttons, subtotal and a Check out button">
+  <img src="docs/screenshots/reviews-phone.webp" width="24%" alt="Review wall on a phone: a five-star review card with a quote, reviewer name and a photo">
+  <img src="docs/screenshots/menu-phone.webp" width="24%" alt="Phone menu drawer with six links and a country selector at the bottom">
+</p>
+
+From the [coffee demo store](#demo-store). Top: home page on a desktop and a phone. Bottom, left to right: product page, cart drawer, review wall and phone menu.
 
 ## What it is
 
@@ -130,7 +144,7 @@ The store tests (`pnpm test:store`) aren't part of CI: they need a live Shopify 
 
 ## Roadmap
 
-- Screenshots and a short video of the coffee demo store in this README.
+- A short video of the coffee demo store in this README.
 - Gadget and skincare presets, to show the same theme works across industries with settings and content only.
 
 ## Author
@@ -142,3 +156,28 @@ Built by Rodzainna Hamisain, a senior full-stack developer. [Portfolio](https://
 Based on Shopify Skeleton theme, © Shopify Inc. Changes © 2026 Rodzainna Hamisain, offered under the same terms as [LICENSE.md](LICENSE.md).
 
 Icons are mostly from [Lucide](https://lucide.dev) (ISC), some of them derived from [Feather](https://feathericons.com) (MIT), plus a few drawn for this theme. Social icons are from [Simple Icons](https://simpleicons.org) (CC0). The full notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+The demo store's photos, also seen in the screenshots, are free photos from [Unsplash](https://unsplash.com) under the [Unsplash License](https://unsplash.com/license), not covered by LICENSE.md. The product bag images are AI-generated for the fictional Kalayo Beans brand. The bag images and the screenshots in `docs/screenshots` are for demonstration and aren't covered by LICENSE.md either.
+
+<details>
+<summary>Photo credits</summary>
+
+- [Roasted beans](https://unsplash.com/photos/GDmiFs9lfrQ) by [Mona Jain](https://unsplash.com/@monajain)
+- [Cup with falling beans](https://unsplash.com/photos/lsmu0rUhUOk) by [Ante Samarzija](https://unsplash.com/@antesamarzija)
+- [Portafilters with whole and ground coffee](https://unsplash.com/photos/69ilqMz0p1s) by [Zarak Khan](https://unsplash.com/@zarakvg)
+- [Flat lay with beans, ground coffee and a cup](https://unsplash.com/photos/LMzwJDu6hTE) by [Christina Rumpf](https://unsplash.com/@rumpf)
+- [Ground coffee, beans and espresso on boards](https://unsplash.com/photos/KixfBEdyp64) by [Nathan Dumlao](https://unsplash.com/@nate_dumlao)
+- [Moka pot with espresso](https://unsplash.com/photos/h9Iq22JJlGk) by [Janko Ferlič](https://unsplash.com/@itfeelslikefilm)
+- [Bowl of beans](https://unsplash.com/photos/lGl3spVIU0g) by [Alin Luna](https://unsplash.com/@alin_luna)
+- [Tray of beans with a cup](https://unsplash.com/photos/S8daAB_nJSg) by [Pariwat Pannium](https://unsplash.com/@pariwatt)
+- [Coffee cherries on the branch](https://unsplash.com/photos/vJ3KldG86Eo) by [Eduardo Gorghetto](https://unsplash.com/@egorghetto)
+- [Hands picking ripe cherries](https://unsplash.com/photos/imp-b2kcb08) by [Livestart Stiven](https://unsplash.com/@livestart)
+- [Hands sorting cherries](https://unsplash.com/photos/ktooMlqG28c) by [Livestart Stiven](https://unsplash.com/@livestart)
+- [Coffee farm valley](https://unsplash.com/photos/AgPj0maIEEs) by [Dhan Sugui](https://unsplash.com/@dhansugui)
+- [Picker with a basket of cherries](https://unsplash.com/photos/0-SWia-_xjA) by [Gerson Cifuentes](https://unsplash.com/@gtk1x)
+- [Beans in a roaster's cooling tray](https://unsplash.com/photos/mY4hAwxNA_0) by [Battlecreek Coffee Roasters](https://unsplash.com/@battlecreekcoffeeroasters)
+- [Beans dropping from a roaster](https://unsplash.com/photos/Jmc0PORTQ-A) by [Gregory Hayes](https://unsplash.com/@gregoryallen)
+- [Farmer walking through coffee trees](https://unsplash.com/photos/vbi3LFdaQtI) by [Austin Park](https://unsplash.com/@aussiep)
+- [Picker holding a branch over a basket](https://unsplash.com/photos/b8xo59IcAUY) by [Nguyen Tong Hai Van](https://unsplash.com/@ngtghaivan)
+
+</details>
