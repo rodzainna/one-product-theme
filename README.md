@@ -4,7 +4,7 @@
 
 An industry-agnostic Shopify theme for stores that sell one product. Every heading, image, colour and font comes from theme settings and blocks, so the same theme suits a coffee brand, a gadget or a skincare line.
 
-> **Status:** in development. Every section and standard page is built, and the coffee demo store is live. A video is coming.
+> **Status:** in development. Every section and standard page is built, and the coffee demo store is live.
 
 <p>
   <img src="docs/screenshots/home-desktop.webp" width="75.3%" alt="Kalayo Beans home page on a desktop: announcement bar, header with menu and country selector, and a hero reading &quot;Fire-roasted. Mountain-grown.&quot; over a coffee cup photo, with a Shop now button">
@@ -31,6 +31,14 @@ From the [coffee demo store](#demo-store). Top: home page on a desktop and a pho
 
 **Kalayo Beans**, a fictional single-origin coffee brand, runs on this theme, on a Shopify development store: [one-product-coffee.myshopify.com](https://one-product-coffee.myshopify.com). The storefront is password protected: enter `12345` when asked. Orders aren't fulfilled.
 
+**Phone** (32 seconds): scrolling through the home page, the product gallery and size picker, the cart drawer, and switching the country to Japan to see prices in yen.
+
+https://github.com/user-attachments/assets/41a4c978-ace6-4bd3-9942-1907d9ebf6f9
+
+**Desktop** (24 seconds): the home page moving one section at a time, with the section dots, choosing a size and grind, the cart drawer, and switching the country to Singapore.
+
+https://github.com/user-attachments/assets/db9b41b0-6a17-4879-9480-584ddfc9e8bd
+
 ## Features
 
 - **Product page:** variant picker (pills, dropdown or swatches), price states with compare-at and unit price, tax line, selling plans, pickup availability, a gallery with images, video, YouTube, Vimeo and 3D, and a sticky add-to-cart bar.
@@ -39,7 +47,7 @@ From the [coffee demo store](#demo-store). Top: home page on a desktop and a pho
 - **Standard pages:** collection with filters and sort, collection list, search with predictive results, blog and article with comments, policy pages, 404, password page and a gift card page with a QR code.
 - **Site-wide:** announcement bar, sticky header, phone menu, country and language selectors, footer with newsletter, SEO and social metadata.
 - **Editor-friendly:** reviews, questions, comparison rows and footer columns can all be added from the editor's Add block list, and prices can show their currency code for other currencies.
-- **Design controls:** five colours per colour scheme, font pickers, fluid type and spacing, button and card radius, and optional scroll snap, stacking and parallax.
+- **Design controls:** five colours per colour scheme, font pickers, fluid type and spacing, button and card radius, and optional scroll snap, stacking with section dots, and parallax.
 
 ## How it's built
 
@@ -147,7 +155,6 @@ The store tests (`pnpm test:store`) aren't part of CI: they need a live Shopify 
 
 ## Roadmap
 
-- A short video of the coffee demo store in this README.
 - Gadget and skincare presets, to show the same theme works across industries with settings and content only.
 
 ## Author
@@ -160,7 +167,7 @@ Based on Shopify Skeleton theme, © Shopify Inc. Changes © 2026 Rodzainna Hamis
 
 Icons are mostly from [Lucide](https://lucide.dev) (ISC), some of them derived from [Feather](https://feathericons.com) (MIT), plus a few drawn for this theme. Social icons are from [Simple Icons](https://simpleicons.org) (CC0). The full notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-The demo store's photos, also seen in the screenshots, are free photos from [Unsplash](https://unsplash.com) under the [Unsplash License](https://unsplash.com/license), not covered by LICENSE.md. The product bag images are AI-generated for the fictional Kalayo Beans brand. The bag images and the screenshots in `docs/screenshots` are for demonstration and aren't covered by LICENSE.md either.
+The demo store's photos, also seen in the screenshots and videos, are free photos from [Unsplash](https://unsplash.com) under the [Unsplash License](https://unsplash.com/license), not covered by LICENSE.md. The product bag images are AI-generated for the fictional Kalayo Beans brand. The bag images, the screenshots in `docs/screenshots` and the demo videos are for demonstration and aren't covered by LICENSE.md either.
 
 <details>
 <summary>Photo credits</summary>
