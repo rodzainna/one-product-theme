@@ -83,9 +83,11 @@ jobs:
       - run: pnpm exec vitest run --project node --reporter=default --reporter=github-actions
 
   # The squash merge puts the PR title on main, and the commit-msg hook never sees it.
+  # Dependabot writes its own titles, which can pass 100 characters, so they are not checked;
+  # a title someone edits is, at that edit.
   pr-title:
     name: PR title
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && (github.event.pull_request.user.login != 'dependabot[bot]' || github.event.changes.title != null)
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -102,7 +104,7 @@ jobs:
   browsers:
     name: ${{ matrix.browser }}
     needs: [changes, lint, unit, pr-title]
-    # pr-title is skipped on pushes, so only a failure there stops the browsers.
+    # pr-title is skipped on pushes and on Dependabot's own titles, so only a failure there stops the browsers.
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.lint.result == 'success' && needs.unit.result == 'success' && needs.pr-title.result != 'failure' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -154,7 +156,7 @@ jobs:
           case " $RESULTS " in
             *" failure "* | *" cancelled "*) exit 1 ;;
           esac
-          # A skipped pr-title job (a push to main) is fine. Node tests and browsers may be
+          # A skipped pr-title job (a push to main, or a Dependabot title) is fine. Node tests and browsers may be
           # skipped only for a Markdown-only change.
           [ "$CHANGES" = "success" ]
           [ "$LINT" = "success" ]

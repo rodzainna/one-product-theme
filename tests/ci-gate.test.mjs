@@ -59,6 +59,17 @@ describe("the CI passed gate", () => {
     expect(gateJob).toContain("if: ${{ always() }}");
   });
 
+  test("pins the title check to pull requests, skipping Dependabot's own titles", () => {
+    const start = workflow.indexOf("\n  pr-title:");
+    const end = workflow.indexOf("\n  browsers:");
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    const job = workflow.slice(start, end);
+    expect(job).toContain("github.event_name == 'pull_request'");
+    expect(job).toContain("user.login != 'dependabot[bot]'");
+    expect(job).toContain("github.event.changes.title != null");
+  });
+
   // Results are in the order of JOBS: changes, lint, unit, pr-title, browsers.
   test.each([
     ["a pull request with code", "false", [ok, ok, ok, ok, ok]],

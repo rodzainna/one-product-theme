@@ -140,7 +140,7 @@ pnpm dev --store <test-store> --port 9293
 
 GitHub Actions runs the same checks as the pre-push hook on every pull request and on pushes to `main`. It only checks: nothing is deployed. A pull request into `main` that changes only Markdown skips the heavy jobs and checks just Prettier and the title; pushes to `main` always run in full.
 
-1. **Lint, Node tests and the PR title** run side by side: Prettier, Theme Check and the CSS guard; the Node tests; and a Conventional Commits check of the title (pull requests only), because the squash merge puts it on `main`.
+1. **Lint, Node tests and the PR title** run side by side: Prettier, Theme Check and the CSS guard; the Node tests; and a Conventional Commits check of the title (pull requests only; Dependabot's own titles are skipped, but an edited title is checked), because the squash merge puts it on `main`.
 2. **Chromium, Firefox and WebKit** run side by side, but only when step 1 passed.
 3. **CI passed** is the single check to require before merging.
 
