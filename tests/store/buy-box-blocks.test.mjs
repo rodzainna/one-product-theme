@@ -43,8 +43,10 @@ describe("gift card", () => {
       /name="properties\[__shopify_send_gift_card_to_recipient\]"\s+value="true"/,
     );
     expect(html).toMatch(
-      /<fieldset class="gift-card-recipient__fields"[^>]*\shidden\s+disabled/,
+      /<fieldset\s+class="gift-card-recipient__fields"[^>]*\shidden\s+disabled/,
     );
+    // A first visit has no form errors to show or values to refill.
+    expect(html).not.toContain("field__error");
     for (const field of [
       "Recipient email",
       "Recipient name",

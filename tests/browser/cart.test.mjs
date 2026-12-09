@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../assets/dialog.js";
 import "../../assets/quantity-input.js";
+import "../../assets/gift-card-recipient.js";
 import "../../assets/cart.js";
 
 const KEY = "111:aaa";
@@ -166,6 +167,47 @@ describe("add to cart", () => {
       .poll(() => error.textContent)
       .toBe("All 2 Test regular are in your cart.");
     expect(document.getElementById("CartDrawer").open).toBe(false);
+  });
+
+  test("a gift card recipient error shows under its field, and clears on the next try", async () => {
+    render();
+    document.getElementById("ProductForm").insertAdjacentHTML(
+      "afterbegin",
+      `<gift-card-recipient><input type="checkbox"><fieldset><div class="field"><label for="Recipient-email">Recipient email</label><input id="Recipient-email" name="properties[Recipient email]"></div>
+        <div class="field"><input type="date" data-send-on name="properties[Send on]"></div><input type="hidden" data-offset></fieldset></gift-card-recipient>`,
+    );
+    const input = document.getElementById("Recipient-email");
+    const error = document.querySelector("#ProductForm [data-cart-error]");
+    mockFetch(async () =>
+      json({ status: 422, description: { email: ["Email is invalid"] } }, 422),
+    );
+    submit(document.getElementById("ProductForm"));
+    await expect
+      .poll(() => document.getElementById("Recipient-email-error")?.textContent)
+      .toBe("Email is invalid");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(error.textContent).toBe("");
+
+    mockFetch(async () =>
+      json({ title: "Gift card", sections: sections(line(KEY, 1), 1) }),
+    );
+    submit(document.getElementById("ProductForm"));
+    await expect
+      .poll(() => document.getElementById("Recipient-email-error"))
+      .toBeNull();
+    expect(input.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  test("an error object with no recipient fields to hold it shows the theme's message", async () => {
+    render();
+    mockFetch(async () =>
+      json({ status: 422, description: { email: ["Email is invalid"] } }, 422),
+    );
+    submit(document.getElementById("ProductForm"));
+    const error = document.querySelector("#ProductForm [data-cart-error]");
+    await expect
+      .poll(() => error.textContent)
+      .toBe("Your cart couldn't be updated.");
   });
 
   test("a failed request shows the theme's message", async () => {

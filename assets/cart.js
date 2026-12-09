@@ -123,12 +123,16 @@ async function announceChange(name, target, init, send, responseIsCart = true) {
   if (EventClass) {
     try {
       const { ok, data } = result;
+      // A gift card recipient error describes each field: { email: ["is invalid"] }.
+      const description = data.description ?? "";
+      const message =
+        typeof description === "string"
+          ? description
+          : Object.values(description).flat().join(" ");
       const cart = ok && responseIsCart ? data : await currentCart();
       deferred.resolve({
         cart: EventClass.createCartFromAjaxResponse(cart),
-        userErrors: ok
-          ? []
-          : [{ message: data.description ?? "", code: "INVALID" }],
+        userErrors: ok ? [] : [{ message, code: "INVALID" }],
         warnings: [],
       });
     } catch (error) {
@@ -281,6 +285,8 @@ async function addToCart(form, button) {
   const body = new FormData(form);
   body.append("sections", sectionIds().join(","));
   body.append("sections_url", location.pathname);
+  const recipient = form.querySelector("gift-card-recipient");
+  recipient?.clearErrors?.();
   try {
     const { ok, data } = await announceChange(
       "CartLinesUpdateEvent",
@@ -306,7 +312,11 @@ async function addToCart(form, button) {
       false,
     );
     if (!ok) {
-      if (error) error.textContent = data.description || error.dataset.message;
+      // A bad gift card recipient comes back as { email: ["is invalid"] }, shown under its field.
+      const reason = typeof data.description === "string" && data.description;
+      const shown = !reason && recipient?.showErrors?.(data.description);
+      if (error)
+        error.textContent = shown ? "" : reason || error.dataset.message;
       return;
     }
     if (error) error.textContent = "";
