@@ -24,10 +24,13 @@
     {%- endif -%}
 
     {%- if section.settings.menu.links.size > 0 -%}
-      {%- assign bar_prefix = 'Menu-' | append: section.id -%}
-      <nav class="site-header__nav" aria-label="{{ 'header.menu' | t }}">
-        {%- render 'menu-links', links: section.settings.menu.links, id_prefix: bar_prefix, variant: 'bar' -%}
-      </nav>
+      {%- comment -%} The one menu: a row here, moved into the drawer on phones by assets/header-menu.js. {%- endcomment -%}
+      {%- assign menu_prefix = 'Menu-' | append: section.id -%}
+      <div class="site-header__nav" data-menu-home>
+        <nav aria-label="{{ 'header.menu' | t }}" data-menu-nav>
+          {%- render 'menu-links', links: section.settings.menu.links, id_prefix: menu_prefix, variant: 'bar' -%}
+        </nav>
+      </div>
     {%- endif -%}
 
     <div class="site-header__tools">
@@ -93,12 +96,7 @@
 {%- endif -%}
 
 {%- if section.settings.menu.links.size > 0 -%}
-  {%- capture drawer_menu -%}
-    <nav aria-label="{{ 'header.menu' | t }}">
-      {%- assign drawer_prefix = 'Drawer-' | append: section.id -%}
-      {%- render 'menu-links', links: section.settings.menu.links, id_prefix: drawer_prefix, variant: 'drawer' -%}
-    </nav>
-  {%- endcapture -%}
+  {%- capture drawer_menu -%}<div data-menu-slot></div>{%- endcapture -%}
   {%- assign drawer_title = 'header.drawer_title' | t -%}
   {%- capture drawer_footer -%}
     {%- if section.settings.show_localization -%}

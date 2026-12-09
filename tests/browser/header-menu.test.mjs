@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import menuLiquid from "../../snippets/menu-links.liquid?raw";
-import "../../assets/header-menu.js";
+import { placeMenu } from "../../assets/header-menu.js";
 
 // Playwright's WebKit doesn't Tab onto links, and an iframe resize doesn't fire its media change.
 const webkit =
@@ -45,9 +45,9 @@ const render = () => {
       ${stylesheet}
     </style>
     <button id="before" type="button">before</button>
-    <nav>${menu("bar", "Bar")}</nav>
+    <div data-menu-home><nav data-menu-nav>${menu("bar", "Menu")}</nav></div>
     <button id="after" type="button">after</button>
-    <dialog id="MenuDrawer"><nav>${menu("drawer", "Drawer")}</nav></dialog>`;
+    <dialog id="MenuDrawer"><div data-menu-slot></div></dialog>`;
 };
 
 const bar = (name) =>
@@ -113,7 +113,7 @@ describe("header row", () => {
   test("Esc closes it and returns focus to the button", async () => {
     const shop = bar("Shop submenu");
     await userEvent.click(shop);
-    document.querySelector("#Bar-1 a").focus();
+    document.querySelector("#Menu-1 a").focus();
     await userEvent.keyboard("{Escape}");
     expect(expanded(shop)).toBe("false");
     expect(document.activeElement).toBe(shop);
@@ -131,7 +131,7 @@ describe("header row", () => {
   test("tabbing out of the panel closes it", async () => {
     const shop = bar("Shop submenu");
     await userEvent.click(shop);
-    document.querySelector("#Bar-1 li:last-child a").focus();
+    document.querySelector("#Menu-1 li:last-child a").focus();
     await userEvent.tab();
     await userEvent.tab();
     expect(expanded(shop)).toBe("false");
@@ -170,7 +170,7 @@ describe("header row", () => {
   });
 
   test("a long menu scrolls inside its panel instead of running off the screen", async () => {
-    const panel = document.getElementById("Bar-1");
+    const panel = document.getElementById("Menu-1");
     for (let i = 0; i < 30; i++) {
       panel.insertAdjacentHTML(
         "beforeend",
@@ -188,7 +188,7 @@ describe("header row", () => {
     const shop = bar("Shop submenu");
     shop.focus();
     await userEvent.keyboard("{Enter}");
-    const first = document.querySelector("#Bar-1 a");
+    const first = document.querySelector("#Menu-1 a");
     first.focus();
     await userEvent.hover(inBar('a[href="#learn"]'));
     expect(expanded(shop)).toBe("true");
@@ -240,6 +240,8 @@ describe("menu link hover", () => {
 });
 
 describe("phone drawer", () => {
+  beforeEach(() => placeMenu(true));
+
   test("the buttons expand their lists in place, and several can stay open", async () => {
     document.getElementById("MenuDrawer").showModal();
     await userEvent.click(drawer("Shop submenu"));
@@ -278,14 +280,43 @@ describe("phone drawer", () => {
     expect(dialog.open).toBe(true);
   });
 
+  test("holds the page's one menu, switched to the drawer layout", () => {
+    const nav = document.querySelector("[data-menu-nav]");
+    expect(document.querySelectorAll("nav")).toHaveLength(1);
+    expect(nav.closest("#MenuDrawer")).not.toBeNull();
+    expect(nav.querySelector(".menu--bar")).toBeNull();
+    expect(nav.querySelector(".menu--drawer")).not.toBeNull();
+  });
+
+  test("goes back to the header row, with its lists closed", async () => {
+    document.getElementById("MenuDrawer").showModal();
+    await userEvent.click(drawer("Shop submenu"));
+    placeMenu(false);
+    const nav = document.querySelector("[data-menu-nav]");
+    expect(nav.parentElement.hasAttribute("data-menu-home")).toBe(true);
+    expect(nav.querySelector(".menu--bar")).not.toBeNull();
+    expect(expanded(bar("Shop submenu"))).toBe("false");
+    expect(shown(bar("Shop submenu"))).toBe(false);
+  });
+
   test.skipIf(webkit)(
-    "widening the window to the header row closes it",
+    "resizing moves the menu; widening closes the drawer and keeps focus on its link",
     async () => {
+      placeMenu(false);
       await page.viewport(390, 800);
       const dialog = document.getElementById("MenuDrawer");
+      await expect
+        .poll(() => dialog.contains(document.querySelector("[data-menu-nav]")))
+        .toBe(true);
       dialog.showModal();
+      const link = document.querySelector(".menu--drawer a[href='#about']");
+      link.focus();
       await page.viewport(1366, 800);
       await expect.poll(() => dialog.open, { timeout: 5000 }).toBe(false);
+      expect(document.activeElement).toBe(link);
+      expect(dialog.contains(document.querySelector("[data-menu-nav]"))).toBe(
+        false,
+      );
     },
   );
 
