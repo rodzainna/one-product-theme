@@ -6,7 +6,7 @@
   @param {variant} variant - The variant to price
   @param {selling_plan_allocation} [allocation] - The selected selling plan allocation, if any
   @param {string} [size] - lg for the buy box, or blank for the default
-  @param {product} [range_product] - For product cards: shows "From" the lowest price when the variants' prices differ (not `product`, which Liquid fills with the page's product)
+  @param {product} [range_product] - For product cards: shows "From" the lowest price when the variants' prices differ, with the sale badge if any variant is on sale (not `product`, which Liquid fills with the page's product)
   @param {string} [tax_info_id] - For the buy box: unique id for an ⓘ with the tax and shipping note, plus a visible line when the store's prices include tax or duties
 
   @example
@@ -19,11 +19,17 @@
   if variant.available and source.compare_at_price > source.price
     assign on_sale = true
   endif
-  # A range has no single variant, so its sale badge and unit price would belong to just one.
+  # A range has no single compare-at price or unit price, but the badge shows if any variant is on sale.
   assign price_range = false
   if range_product.price_varies
     assign price_range = true
     assign on_sale = false
+    for candidate in range_product.variants
+      if candidate.available and candidate.compare_at_price > candidate.price
+        assign on_sale = true
+        break
+      endif
+    endfor
   endif
 -%}
 
