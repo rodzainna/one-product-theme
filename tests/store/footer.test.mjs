@@ -87,13 +87,13 @@ describe("footer", () => {
       /<svg\s+class="icon icon--sm"[\s\S]*?<circle cx="12" cy="12" r="10"/,
     );
     expect(html).toMatch(
-      /<option[^>]*value="AU"[^>]*aria-label="Australia \(AUD\)"[^>]*>\s*AU · AUD\s*<\/option>/,
+      /<option[^>]*value="AU"[^>]*aria-label="AU · AUD, Australia"[^>]*>\s*AU · AUD\s*<\/option>/,
     );
     expect(html).toMatch(/<form[^>]*id="Footer-[^"]+-language-form"/);
     expect(html).toMatch(
-      /<option[^>]*lang="fr"[^>]*aria-label="Français"[^>]*>\s*FR\s*<\/option>/,
+      /<option[^>]*lang="fr"[^>]*aria-label="FR, Français"[^>]*>\s*FR\s*<\/option>/,
     );
-    expect(html).not.toMatch(/Australia \(AUD \$\)/);
+    expect(html).not.toMatch(/Australia \(AUD/);
   });
 
   test("labels the selectors for screen readers", () => {

@@ -33,6 +33,15 @@ describe("prices", () => {
     );
   });
 
+  test("prints nothing before the amount, so inline prices don't gain a space", () => {
+    const snippet = readFileSync("snippets/money.liquid", "utf8");
+    expect(snippet).toContain("{% enddoc -%}");
+    // Prettier drops that dash, so it must leave the file alone.
+    expect(readFileSync(".prettierignore", "utf8")).toContain(
+      "snippets/money.liquid",
+    );
+  });
+
   test("the setting defaults to other currencies only", () => {
     const schema = JSON.parse(
       readFileSync("config/settings_schema.json", "utf8"),
