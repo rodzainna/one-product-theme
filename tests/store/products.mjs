@@ -26,13 +26,14 @@ const single = (price, quantity, extra = {}) => ({
   ],
 });
 
-const sizes = (prices, quantities) => ({
+const sizes = (prices, quantities, compareAtPrices = []) => ({
   productOptions: [
     { name: "Size", values: ["S", "M", "L"].map((name) => ({ name })) },
   ],
   variants: ["S", "M", "L"].map((size, i) => ({
     optionValues: [{ optionName: "Size", name: size }],
     price: prices[i],
+    ...(compareAtPrices[i] && { compareAtPrice: compareAtPrices[i] }),
     ...stock(quantities[i]),
   })),
 });
@@ -152,6 +153,14 @@ export const products = [
     ),
     ...sizes(["10.00", "15.00", "20.00"], [50, 50, 50]),
     sellingPlanGroups,
+  },
+  {
+    ...base(
+      "test-several-prices-sale",
+      "Test several prices sale",
+      "Each size has its own price; M is on sale.",
+    ),
+    ...sizes(["10.00", "15.00", "20.00"], [50, 50, 50], [null, "25.00", null]),
   },
   {
     ...base(

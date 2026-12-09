@@ -136,6 +136,23 @@ describe("results", () => {
     ).toBe(12);
   });
 
+  test("show a price range as 'From' the lowest price, with the Sale badge only when a variant is on sale", async () => {
+    const html = await get(url("q=several+prices&type=product"));
+    const card = (title) =>
+      html
+        .split('<article class="product-card linked-card">')
+        .find((body) => body.includes(`>${title}</a>`));
+    const plain = card("Test several prices");
+    const sale = card("Test several prices sale");
+    expect(plain, "no 'Test several prices' card").toBeDefined();
+    expect(sale, "no 'Test several prices sale' card").toBeDefined();
+    expect(plain).toMatch(/From\s+\$10\.00/);
+    expect(plain).not.toMatch(/badge--sale/);
+    expect(sale).toMatch(/From\s+\$10\.00/);
+    expect(sale).toMatch(/badge--sale/);
+    expect(sale).not.toMatch(/price__compare/);
+  });
+
   test("give every card one link, and a type label to pages", () => {
     expect(
       count(pagesOnly, /class="result-card linked-card"/g),
