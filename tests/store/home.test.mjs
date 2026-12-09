@@ -26,6 +26,10 @@ describe("default home page", () => {
     expect(page.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 
+  test("lets the skip link focus the main content", () => {
+    expect(page).toContain('<main id="MainContent" tabindex="-1">');
+  });
+
   test("sends the hero button to the product collection, not a particular product", () => {
     expect(page).toMatch(/<a[^>]*href="\/collections\/all"[^>]*>\s*Shop now/);
   });
