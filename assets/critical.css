@@ -114,6 +114,11 @@ a {
   flex: 1;
 }
 
+/* The skip link moves focus here; the whole page needs no ring. */
+#MainContent:focus-visible {
+  outline: none;
+}
+
 .skip-link {
   position: absolute;
   inset-block-start: var(--space-xs);

@@ -33,9 +33,9 @@
         %}
       {%- else -%}
         <div class="buy-box section-full">
-          <div class="featured-product__placeholder">
-            {{ 'product-1' | placeholder_svg_tag }}
-          </div>
+          {%- comment -%} No product: the gallery renders its empty placeholder. {%- endcomment -%}
+          {%- assign gallery_id = 'Gallery-' | append: section.id -%}
+          {% render 'product-gallery', product: featured, id: gallery_id %}
           <div class="buy-box__info">
             <h2>{{ 'products.product.placeholder_title' | t }}</h2>
             <p>{{ 'products.product.placeholder_text' | t }}</p>
@@ -56,17 +56,6 @@
 
   .featured-product__content > * {
     grid-column: 2;
-  }
-
-  .featured-product__placeholder {
-    aspect-ratio: 1;
-    background: var(--color-hover);
-  }
-
-  .featured-product__placeholder > svg {
-    width: 100%;
-    height: 100%;
-    fill: var(--color-foreground-muted);
   }
 {% endstylesheet %}
 
