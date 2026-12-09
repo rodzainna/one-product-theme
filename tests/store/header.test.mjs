@@ -29,13 +29,16 @@ describe("header group", () => {
     expect(cart).toMatch(/<html[^>]*class="[^"]*\bheader-sticky\b/);
   });
 
-  test("labels the menu and marks the current page in the row and in the drawer", () => {
+  test("prints the menu once, labelled, with the current page marked", () => {
     const html = group(home);
     expect(html).toMatch(
-      /<nav class="site-header__nav" aria-label="Main menu"/,
+      /<div class="site-header__nav" data-menu-home>\s*<nav aria-label="Main menu" data-menu-nav>/,
     );
-    expect(html).toMatch(/<nav aria-label="Main menu">/);
-    expect(html.match(/aria-current="page"/g)).toHaveLength(2);
+    expect(html.match(/<nav\b/g)).toHaveLength(1);
+    expect(html).toMatch(
+      /<dialog[^>]*id="MenuDrawer"[\s\S]*<div data-menu-slot><\/div>[\s\S]*<\/dialog>/,
+    );
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(group(cart)).not.toMatch(/aria-current="page"/);
   });
 

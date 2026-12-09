@@ -4,6 +4,9 @@
  * mouse leaves, unless a click or the keyboard has taken it over; it closes on Esc (focus returns
  * to its button), when focus leaves it, and on a click outside. In the phone drawer the lists
  * expand in place, and a link closes the drawer.
+ *
+ * The page holds one menu. On phones it is moved into the drawer and its list switches from
+ * menu--bar to menu--drawer; on wider screens it goes back to the header row.
  */
 const ITEM = ".menu--bar [data-submenu]";
 const OPEN = ".menu--bar .menu__toggle[aria-expanded='true']";
@@ -94,7 +97,40 @@ document.addEventListener("pointerout", (event) => {
   if (item.hasAttribute("data-hover")) close(item);
 });
 
+export const placeMenu = (phone) => {
+  const nav = document.querySelector("[data-menu-nav]");
+  const slot = document.querySelector("[data-menu-slot]");
+  const home = document.querySelector("[data-menu-home]");
+  const target = phone ? slot : home;
+  if (!nav || !target || nav.parentElement === target) return;
+  for (const toggle of nav.querySelectorAll(".menu__toggle")) {
+    setOpen(toggle, false);
+    toggle.closest("[data-submenu]").removeAttribute("data-hover");
+  }
+  const list = nav.querySelector(".menu");
+  list.classList.toggle("menu--bar", !phone);
+  list.classList.toggle("menu--drawer", phone);
+  target.append(nav);
+};
+
 // The drawer is for phones; widening the window to the header row closes it.
-matchMedia("(min-width: 900px)").addEventListener("change", ({ matches }) => {
-  if (matches) document.getElementById("MenuDrawer")?.close();
+const phone = matchMedia("(max-width: 899.98px)");
+phone.addEventListener("change", ({ matches }) => {
+  // Moving a node drops focus from it, so a link that had it gets it back.
+  const nav = document.querySelector("[data-menu-nav]");
+  const focused = nav?.contains(document.activeElement)
+    ? document.activeElement
+    : null;
+  if (!matches) document.getElementById("MenuDrawer")?.close();
+  placeMenu(matches);
+  // A closed drawer can't hold focus, so on a phone it goes to the menu button.
+  if (focused) {
+    const button = document.querySelector("[data-dialog-open='MenuDrawer']");
+    (matches ? button : focused).focus();
+  }
 });
+// The theme editor swaps in a fresh header, which starts in the header row.
+document.addEventListener("shopify:section:load", ({ target }) => {
+  if (target.querySelector?.("[data-menu-nav]")) placeMenu(phone.matches);
+});
+placeMenu(phone.matches);
