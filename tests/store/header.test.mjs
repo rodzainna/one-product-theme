@@ -98,7 +98,7 @@ describe("header group", () => {
       expect(form).toMatch(/<select[^>]*name="country_code"/);
       expect(form.match(/<option[^>]*\sselected/g)).toHaveLength(1);
       expect(form).toMatch(
-        /<option[^>]*aria-label="[^"]+ \([A-Z]{3}\)"[^>]*>\s*[A-Z]{2} · [A-Z]{3}\s*<\/option>/,
+        /<option[^>]*aria-label="[A-Z]{2} · [A-Z]{3}, [^"]+"[^>]*>\s*[A-Z]{2} · [A-Z]{3}\s*<\/option>/,
       );
       expect(form).toMatch(
         /class="link-button localization__update"[^>]*>\s*Update country or region\s*</,
@@ -115,7 +115,7 @@ describe("header group", () => {
     expect(html.match(/name="language_code"/g)).toHaveLength(2);
     expect(
       html.match(
-        /<option[^>]*lang="fr"[^>]*aria-label="Français"[^>]*>\s*FR\s*</g,
+        /<option[^>]*lang="fr"[^>]*aria-label="FR, Français"[^>]*>\s*FR\s*</g,
       ),
     ).toHaveLength(2);
     expect(html).toMatch(/>\s*Update language\s*</);

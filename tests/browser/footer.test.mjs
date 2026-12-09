@@ -45,7 +45,7 @@ const render = ({ name = "Kalayo Coffee" } = {}) => {
               <li><a class="footer-about__social-link" href="#" aria-label="Instagram"><svg class="social-icon" viewBox="0 0 24 24"></svg></a></li>
               <li><a class="footer-about__social-link" href="#" aria-label="Facebook"><svg class="social-icon" viewBox="0 0 24 24"></svg></a></li>
             </ul>
-            <div class="localization"><select><option>Australia (AUD $)</option></select></div>
+            <div class="localization"><select><option aria-label="AU · AUD, Australia">AU · AUD</option></select></div>
           </div></div>
           <div class="shopify-block"><nav class="footer-menu">
             <h2 class="footer-menu__heading">Shop</h2>

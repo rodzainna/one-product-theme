@@ -8,3 +8,6 @@ pnpm-lock.yaml
 
 # Written by Playwright MCP
 .playwright-mcp/
+
+# Prettier drops the dash in `{% enddoc -%}`, which prints a blank line before every price
+snippets/money.liquid
