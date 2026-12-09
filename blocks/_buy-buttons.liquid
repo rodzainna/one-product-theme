@@ -135,7 +135,7 @@
     </div>
 
     {%- if current_product.gift_card? -%}
-      {% render 'gift-card-recipient', id_suffix: id_suffix %}
+      {% render 'gift-card-recipient', id_suffix: id_suffix, form: form %}
     {%- endif -%}
 
     <div class="buy-buttons__row">

@@ -5,9 +5,10 @@
   Needs assets/gift-card-recipient.js.
 
   @param {string} id_suffix - Unique per form
+  @param {form} [form] - The product form: after a failed submit without scripting, its email, name and message refill the fields (the send date is not restored) and its errors show under them
 
   @example
-  {% render 'gift-card-recipient', id_suffix: id_suffix %}
+  {% render 'gift-card-recipient', id_suffix: id_suffix, form: form %}
 {% enddoc %}
 
 {%- liquid
@@ -25,6 +26,13 @@
   assign send_on_label = 'products.gift_card.send_on' | t
   assign send_on_hint = 'products.gift_card.send_on_hint' | t
   assign controls = 'aria-controls="' | append: fields_id | append: '"'
+  assign open = false
+  assign error_fields = 'email,name,message,send_on' | split: ','
+  for field in error_fields
+    if form.errors.messages[field]
+      assign open = true
+    endif
+  endfor
 -%}
 
 <gift-card-recipient class="gift-card-recipient">
@@ -33,9 +41,16 @@
     name: 'properties[__shopify_send_gift_card_to_recipient]',
     value: 'true',
     label: send_label,
+    checked: open,
     attributes: controls
   %}
-  <fieldset class="gift-card-recipient__fields" id="{{ fields_id }}" hidden disabled>
+  <fieldset
+    class="gift-card-recipient__fields"
+    id="{{ fields_id }}"
+    {% unless open %}
+      hidden disabled
+    {% endunless %}
+  >
     <legend class="visually-hidden">{{ send_label }}</legend>
     {% render 'input',
       id: email_id,
@@ -43,14 +58,20 @@
       type: 'email',
       name: 'properties[Recipient email]',
       autocomplete: 'off',
-      required: true
+      required: true,
+      value: form.email,
+      errors: form.errors,
+      field: 'email'
     %}
     {% render 'input',
       id: name_id,
       label: name_label,
       name: 'properties[Recipient name]',
       autocomplete: 'off',
-      attributes: 'maxlength="255"'
+      attributes: 'maxlength="255"',
+      value: form.name,
+      errors: form.errors,
+      field: 'name'
     %}
     {% render 'input',
       id: message_id,
@@ -59,7 +80,10 @@
       name: 'properties[Message]',
       rows: 3,
       hint: message_hint,
-      attributes: 'maxlength="200"'
+      attributes: 'maxlength="200"',
+      value: form.message,
+      errors: form.errors,
+      field: 'message'
     %}
     {% render 'input',
       id: send_on_id,
@@ -67,7 +91,9 @@
       type: 'date',
       name: 'properties[Send on]',
       hint: send_on_hint,
-      attributes: 'data-send-on'
+      attributes: 'data-send-on',
+      errors: form.errors,
+      field: 'send_on'
     %}
     <input type="hidden" name="properties[__shopify_offset]" data-offset>
   </fieldset>

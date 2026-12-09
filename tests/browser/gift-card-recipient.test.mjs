@@ -66,4 +66,68 @@ describe("gift card recipient", () => {
     );
     expect(input.min).toBe(local.toISOString().slice(0, 10));
   });
+
+  describe("errors from Shopify", () => {
+    const field = (id, name, type = "text") =>
+      `<div class="field"><label for="${id}">${name}</label><input id="${id}" type="${type}" name="properties[${name}]" aria-describedby="${id}-hint"><p id="${id}-hint">Hint</p></div>`;
+    const renderFields = () => {
+      document.body.innerHTML = `<form><gift-card-recipient>
+        <input type="checkbox" name="properties[__shopify_send_gift_card_to_recipient]" value="true">
+        <fieldset hidden disabled>
+          ${field("Email", "Recipient email", "email")}
+          ${field("Message", "Message")}
+          <div class="field"><input type="date" data-send-on name="properties[Send on]"></div>
+          <input type="hidden" data-offset>
+        </fieldset></gift-card-recipient></form>`;
+      return document.querySelector("gift-card-recipient");
+    };
+
+    test("show under their fields, name the field, and move focus to the first", () => {
+      const recipient = renderFields();
+      recipient.querySelector("input[type=checkbox]").click();
+      const shown = recipient.showErrors({
+        message: ["is too long (maximum is 200 characters)"],
+        email: ["Email is invalid"],
+      });
+      expect(shown).toBe(true);
+      expect(document.getElementById("Email-error").textContent).toBe(
+        "Email is invalid",
+      );
+      expect(document.getElementById("Message-error").textContent).toBe(
+        "Message is too long (maximum is 200 characters)",
+      );
+      const email = document.getElementById("Email");
+      expect(email.getAttribute("aria-invalid")).toBe("true");
+      expect(email.getAttribute("aria-describedby")).toBe(
+        "Email-hint Email-error",
+      );
+      expect(document.activeElement).toBe(email);
+    });
+
+    test("ignore a field the form doesn't have", () => {
+      const recipient = renderFields();
+      expect(recipient.showErrors({ unknown: ["is odd"] })).toBe(false);
+      expect(document.querySelector(".field__error")).toBeNull();
+    });
+
+    test("report false when only some of the errors found a field", () => {
+      const recipient = renderFields();
+      const shown = recipient.showErrors({
+        email: ["Email is invalid"],
+        unknown: ["is odd"],
+      });
+      expect(shown).toBe(false);
+      expect(document.getElementById("Email-error")).not.toBeNull();
+    });
+
+    test("clear on the next try, leaving the hint", () => {
+      const recipient = renderFields();
+      recipient.showErrors({ email: ["Email is invalid"] });
+      recipient.clearErrors();
+      const email = document.getElementById("Email");
+      expect(document.querySelector(".field__error")).toBeNull();
+      expect(email.hasAttribute("aria-invalid")).toBe(false);
+      expect(email.getAttribute("aria-describedby")).toBe("Email-hint");
+    });
+  });
 });
