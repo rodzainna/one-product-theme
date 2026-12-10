@@ -14,7 +14,8 @@
         alt: shop.name,
         class: 'footer-about__logo',
         width: 480,
-        sizes: '160px'
+        sizes: '160px',
+        loading: 'lazy'
       -%}
     {%- else -%}
       {{- shop.name | escape -}}

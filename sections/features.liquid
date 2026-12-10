@@ -9,6 +9,13 @@
   if section.settings.parallax and image != blank
     assign parallax = true
   endif
+  assign preload = false
+  assign image_loading = null
+  if section.index == 1
+    assign preload = true
+  elsif section.index > 2
+    assign image_loading = 'lazy'
+  endif
 
   assign columns = section.blocks.size
   assign columns_mid = 2
@@ -30,7 +37,7 @@
   >
     {%- if image != blank -%}
       <div class="features__media{% if parallax %} parallax__media{% endif %}" aria-hidden="true">
-        {% render 'image', image: image, alt: '', class: 'features__image' %}
+        {% render 'image', image: image, alt: '', class: 'features__image', preload: preload, loading: image_loading %}
       </div>
     {%- endif -%}
 

@@ -8,7 +8,7 @@
   @param {string} [sizes] - The img sizes attribute, default 100vw
   @param {string} [aspect_ratio] - A CSS ratio such as 1 or 4 / 5; blank keeps the image's own shape
   @param {boolean} [preload] - For the main image above the fold: preloads it and loads it first
-  @param {string} [loading] - lazy for images below the fold in the first section; later sections are lazy already
+  @param {string} [loading] - lazy for images below the fold. Shopify adds it by itself only for sections far down a template, so pass it for images you know are low on the page
   @param {string} [alt] - Overrides the alt text; without it, the admin alt (for product images Shopify falls back to the product title). Pass '' for a decorative image
   @param {string} [url] - Wraps the image in a link
   @param {string} [class] - Extra class on the wrapper
