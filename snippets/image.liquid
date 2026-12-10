@@ -7,7 +7,8 @@
   @param {object} image - An image, or a media item such as product.featured_media
   @param {string} [sizes] - The img sizes attribute, default 100vw
   @param {string} [aspect_ratio] - A CSS ratio such as 1 or 4 / 5; blank keeps the image's own shape
-  @param {boolean} [preload] - For the main image above the fold: preloads it and loads it first
+  @param {boolean} [preload] - For the main image above the fold: preloads it and loads it first. With mobile_image it loads first but is not preloaded, since a preload can't tell which of the two a phone picks
+  @param {object} [mobile_image] - A second image for screens under 900px wide, in a picture source so only the one shown downloads. Not combined with width. The img then sits in a picture, so style it with .image img, not .image > img (only the hero does so far)
   @param {string} [loading] - lazy for images below the fold. Shopify adds it by itself only for sections far down a template, so pass it for images you know are low on the page
   @param {string} [alt] - Overrides the alt text; without it, the admin alt (for product images Shopify falls back to the product title). Pass '' for a decorative image
   @param {string} [url] - Wraps the image in a link
@@ -54,6 +55,35 @@
     assign image_loading = 'eager'
     assign fetchpriority = 'high'
   endif
+
+  assign wrapper_style = null
+  if aspect_ratio != blank
+    assign wrapper_style = '--image-ratio: ' | append: aspect_ratio | append: ';'
+  endif
+
+  assign link_preload = preload
+  assign mobile_srcset = null
+  if mobile_image != blank
+    assign link_preload = false
+    assign classes = classes | append: ' image--phone'
+    assign mobile_position = mobile_image.presentation.focal_point | default: mobile_image.preview_image.presentation.focal_point
+    if mobile_position != blank
+      assign wrapper_style = wrapper_style | append: ' --image-position-phone: ' | append: mobile_position | append: ';'
+    endif
+    assign mobile_width = mobile_image.width | default: mobile_image.preview_image.width
+    assign mobile_height = mobile_image.height | default: mobile_image.preview_image.height
+    assign mobile_max = mobile_width | default: 2400 | at_most: 2400
+    assign mobile_candidates = '400,800,1200,1600' | split: ','
+    for candidate in mobile_candidates
+      assign candidate_width = candidate | plus: 0
+      if candidate_width < mobile_max
+        assign candidate_url = mobile_image | image_url: width: candidate_width | escape
+        assign mobile_srcset = mobile_srcset | append: candidate_url | append: ' ' | append: candidate_width | append: 'w, '
+      endif
+    endfor
+    assign max_url = mobile_image | image_url: width: mobile_max | escape
+    assign mobile_srcset = mobile_srcset | append: max_url | append: ' ' | append: mobile_max | append: 'w'
+  endif
 -%}
 
 {%- if image != blank -%}
@@ -62,10 +92,20 @@
     {% if url != blank %}
       href="{{ url }}"
     {% endif %}
-    {% if aspect_ratio != blank %}
-      style="--image-ratio: {{ aspect_ratio | escape }}"
+    {% if wrapper_style != blank %}
+      style="{{ wrapper_style | strip | escape }}"
     {% endif %}
   >
+    {%- if mobile_srcset != blank -%}
+      <picture>
+        <source
+          media="(max-width: 899px)"
+          srcset="{{ mobile_srcset }}"
+          sizes="{{ image_sizes }}"
+          width="{{ mobile_width }}"
+          height="{{ mobile_height }}"
+        >
+    {%- endif -%}
     {{-
       image
       | image_url: width: max_width
@@ -73,10 +113,13 @@
         sizes: image_sizes,
         widths: image_widths,
         alt: alt_text,
-        preload: preload,
+        preload: link_preload,
         loading: image_loading,
         fetchpriority: fetchpriority
     -}}
+    {%- if mobile_srcset != blank -%}
+      </picture>
+    {%- endif -%}
   </{{ wrapper }}>
 {%- endif -%}
 
@@ -86,7 +129,11 @@
     overflow: hidden;
   }
 
-  .image > img {
+  .image picture {
+    display: contents;
+  }
+
+  .image img {
     width: 100%;
     height: auto;
   }
@@ -95,8 +142,15 @@
     aspect-ratio: var(--image-ratio);
   }
 
-  .image--cropped > img {
+  .image--cropped img {
     height: 100%;
     object-fit: cover;
+  }
+
+  @media (max-width: 899px) {
+    /* image_tag writes the main image's focal point inline, so only !important can swap in the phone image's. */
+    .image--phone img {
+      object-position: var(--image-position-phone, 50% 50%) !important;
+    }
   }
 {% endstylesheet %}
