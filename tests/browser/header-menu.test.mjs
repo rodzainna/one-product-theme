@@ -231,16 +231,65 @@ describe("menu link hover", () => {
     await userEvent.unhover(link);
   });
 
-  test("the page you are on keeps its underline", () => {
+  test("the page you are on shows the hover colour and a 2px underline close to the text", () => {
     render();
     const link = inBar('.menu__link[href="#about"]');
     link.setAttribute("aria-current", "page");
-    expect(getComputedStyle(link).textDecorationLine).toBe("underline");
+    const style = getComputedStyle(link);
+    expect(style.color).toBe("rgb(168, 65, 15)");
+    expect(style.textDecorationLine).toBe("underline");
+    expect(style.textDecorationThickness).toBe("2px");
+    expect(parseFloat(style.textUnderlineOffset)).toBeCloseTo(
+      parseFloat(style.fontSize) * 0.2,
+    );
+    const other = getComputedStyle(inBar('.menu__link[href="#learn"]'));
+    expect(other.color).not.toBe("rgb(168, 65, 15)");
+    expect(other.textDecorationLine).toBe("none");
+  });
+
+  test.each(["#beans", "#decaf"])(
+    "a %s link in a panel for the page you are on shows the accent colour and a bar at its start",
+    async (href) => {
+      render();
+      await userEvent.click(bar("Shop submenu"));
+      const link = inBar(`.menu__link[href="${href}"]`);
+      link.setAttribute("aria-current", "page");
+      expect(getComputedStyle(link).color).toBe("rgb(168, 65, 15)");
+      const marker = getComputedStyle(link, "::before");
+      expect(marker.content).toBe('""');
+      expect(marker.width).toBe("3px");
+      expect(link.getBoundingClientRect().left - 8).toBeGreaterThanOrEqual(
+        panel(bar("Shop submenu")).getBoundingClientRect().left,
+      );
+      expect(
+        getComputedStyle(inBar('.menu__link[href="#gear"]'), "::before")
+          .content,
+      ).toBe("none");
+    },
+  );
+
+  test("in forced colours the page you are on is underlined", () => {
+    expect(stylesheet).toMatch(
+      /@media \(forced-colors: active\) {\s+\.menu__link\[aria-current\] {\s+text-decoration: underline;/,
+    );
   });
 });
 
 describe("phone drawer", () => {
   beforeEach(() => placeMenu(true));
+
+  test("a nested link for the page you are on gets the accent colour and the same side bar as the top level", async () => {
+    document.getElementById("MenuDrawer").showModal();
+    await userEvent.click(drawer("Shop submenu"));
+    const link = document.querySelector(
+      '.menu--drawer .menu__link[href="#beans"]',
+    );
+    link.setAttribute("aria-current", "page");
+    expect(getComputedStyle(link).color).toBe("rgb(168, 65, 15)");
+    const marker = getComputedStyle(link, "::before");
+    expect(marker.width).toBe("3px");
+    expect(marker.backgroundColor).toBe("rgb(168, 65, 15)");
+  });
 
   test("the buttons expand their lists in place, and several can stay open", async () => {
     document.getElementById("MenuDrawer").showModal();

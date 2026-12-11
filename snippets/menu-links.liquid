@@ -73,9 +73,34 @@
     }
   }
 
-  .menu__link[aria-current] {
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
+  /* The page you are on: the accent colour plus an underline or a bar, so it doesn't rely on colour alone. */
+  .menu__link[aria-current],
+  .menu__sublist .menu__link[aria-current] {
+    color: var(--color-accent);
+  }
+
+  .menu__submenu .menu__link[aria-current] {
+    position: relative;
+  }
+
+  .menu__submenu .menu__link[aria-current]::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--space-xs);
+    inset-inline-start: calc(-1 * var(--space-xs));
+    inline-size: 3px;
+    background: currentColor;
+  }
+
+  /* Forced colours repaint the colour and bars, so an underline marks the page there. */
+  @media (forced-colors: active) {
+    .menu__link[aria-current] {
+      text-decoration: underline;
+    }
+
+    .menu--drawer .menu__item > .menu__link:not([aria-current]) {
+      border-inline-start-color: Canvas;
+    }
   }
 
   .menu__toggle {
@@ -152,6 +177,11 @@
     font-weight: var(--weight-ui);
   }
 
+  .menu--bar .menu__item > .menu__link[aria-current] {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.2em;
+  }
+
   .menu--bar .menu__submenu {
     position: absolute;
     inset-block-start: 100%;
@@ -223,11 +253,9 @@
     content: '‹' / '';
   }
 
-  /* The page you are on: accent colour and a bar, not an underline that looks like a hover. */
+  /* The page you are on also gets a bar, so the drawer's long list shows it at a glance. */
   .menu--drawer .menu__item > .menu__link[aria-current] {
     border-inline-start-color: var(--color-accent);
-    color: var(--color-accent);
-    text-decoration: none;
   }
 
   .menu--drawer .menu__submenu {
