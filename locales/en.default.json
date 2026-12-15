@@ -147,6 +147,7 @@
       "other": "Cart, {{ count }} items"
     },
     "drawer_title": "Menu",
+    "view_all": "View all {{ title }}",
     "menu": "Main menu",
     "open_menu": "Open menu",
     "search": "Search",

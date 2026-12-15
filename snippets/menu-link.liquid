@@ -3,6 +3,7 @@
 
   @param {object} link - A link from a linklist
   @param {string} [class] - Extra class
+  @param {string} [label] - Text to show instead of the link's title
 
   @example
   {% render 'menu-link', link: link, class: 'menu__link' %}
@@ -15,5 +16,9 @@
     aria-current="page"
   {% endif %}
 >
-  {{- link.title | escape -}}
+  {%- if label -%}
+    {{- label | escape_once -}}
+  {%- else -%}
+    {{- link.title | escape -}}
+  {%- endif -%}
 </a>
