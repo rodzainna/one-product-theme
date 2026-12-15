@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import dialogLiquid from "../../snippets/dialog.liquid?raw";
-import "../../assets/dialog.js";
+import { closeDialog, openDialog } from "../../assets/dialog.js";
 
 const stylesheet =
   dialogLiquid.match(
@@ -162,5 +162,106 @@ describe("a link that opens a dialog", () => {
   test("goes to its page when the dialog isn't on the page", () => {
     const { followed } = clickLink({}, { withDialog: false });
     expect(followed).toBe(true);
+  });
+});
+
+describe("closing with a transition", () => {
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // The theme's timing, slow enough to look at part way through.
+  const renderMoving = (className = "") => {
+    const dialog = render();
+    if (className) dialog.classList.add(className);
+    document.body
+      .querySelector("style")
+      .append(
+        ":root { --duration-medium: 0.6s; --ease: linear; --drawer-width: 200px; }",
+      );
+    return dialog;
+  };
+
+  const closeButton = () => page.getByRole("button", { name: "Close" });
+
+  test("Close keeps it open until it has faded, then gives focus back", async () => {
+    const dialog = renderMoving();
+    page.getByRole("button", { name: "Size guide" }).element().focus();
+    await userEvent.keyboard("{Enter}");
+    await wait(700);
+    await userEvent.click(closeButton());
+    await wait(100);
+    expect(dialog.open).toBe(true);
+    expect(Number(getComputedStyle(dialog).opacity)).toBeLessThan(1);
+    await expect.poll(() => dialog.open).toBe(false);
+    expect(dialog.hasAttribute("data-closing")).toBe(false);
+    expect(document.activeElement.textContent).toBe("Size guide");
+  });
+
+  test.each([
+    ["the right", "dialog--drawer", 1],
+    ["the left", "dialog--drawer-start", -1],
+  ])("a drawer slides in from and out to %s", async (_, side, sign) => {
+    const dialog = renderMoving("dialog--drawer");
+    dialog.classList.add(side);
+    const left = () => dialog.getBoundingClientRect().left;
+    dialog.showModal();
+    await wait(150);
+    const opening = left();
+    await wait(700);
+    const resting = left();
+    expect(Math.sign(opening - resting)).toBe(sign);
+    await userEvent.click(closeButton());
+    await wait(150);
+    expect(dialog.open).toBe(true);
+    expect(Math.sign(left() - resting)).toBe(sign);
+    await expect.poll(() => dialog.open).toBe(false);
+  });
+
+  test("Esc leaves the same way", async () => {
+    const dialog = renderMoving();
+    await open();
+    await wait(700);
+    await userEvent.keyboard("{Escape}");
+    await wait(100);
+    expect(dialog.open).toBe(true);
+    await expect.poll(() => dialog.open).toBe(false);
+  });
+
+  test("opening it again while it closes keeps it open", async () => {
+    const dialog = renderMoving();
+    await open();
+    await wait(700);
+    closeDialog(dialog);
+    await wait(100);
+    openDialog(dialog);
+    await wait(900);
+    expect(dialog.open).toBe(true);
+    expect(getComputedStyle(dialog).opacity).toBe("1");
+  });
+
+  test("closing again straight after reopening still fades out", async () => {
+    const dialog = renderMoving();
+    await open();
+    await wait(700);
+    closeDialog(dialog);
+    await wait(100);
+    openDialog(dialog);
+    closeDialog(dialog);
+    await wait(100);
+    expect(dialog.open).toBe(true);
+    await expect.poll(() => dialog.open).toBe(false);
+  });
+
+  test("a click while a drawer is still sliding in doesn't close it", async () => {
+    const dialog = renderMoving("dialog--drawer");
+    dialog.showModal();
+    await wait(50);
+    // Left of where the drawer rests, and of where it is right now.
+    for (const type of ["pointerdown", "click"])
+      dialog.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, clientX: 2, clientY: 200 }),
+      );
+    await wait(800);
+    expect(dialog.open).toBe(true);
+    expect(dialog.hasAttribute("data-closing")).toBe(false);
   });
 });

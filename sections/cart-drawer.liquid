@@ -105,14 +105,21 @@
     font-weight: var(--weight-ui);
     list-style: none;
     cursor: pointer;
+    transition:
+      margin var(--duration-medium) var(--ease),
+      color var(--duration-medium) var(--ease);
   }
 
   .cart-drawer__note summary::-webkit-details-marker {
     display: none;
   }
 
-  .cart-drawer__note summary:hover {
-    text-decoration: underline;
+  /* Highlighted as the FAQ's questions are (snippets/accordion-item.liquid). */
+  @media (hover: hover) {
+    .cart-drawer__note summary:hover,
+    .cart-drawer__note summary:hover .cart-drawer__note-icon {
+      color: var(--color-accent);
+    }
   }
 
   .cart-drawer__note[open] summary {
@@ -128,11 +135,44 @@
     display: flex;
     flex: none;
     color: var(--color-foreground-muted);
-    transition: rotate var(--duration) var(--ease);
+    transition:
+      rotate var(--duration-medium) var(--ease),
+      color var(--duration-medium) var(--ease);
+  }
+
+  .cart-drawer__note[open] summary,
+  .cart-drawer__note[open] .cart-drawer__note-icon {
+    color: var(--color-accent);
   }
 
   .cart-drawer__note[open] .cart-drawer__note-icon {
     rotate: 180deg;
+  }
+
+  .cart-drawer__note > :not(summary) {
+    min-height: 0;
+  }
+
+  /* Inside, so the clipping that animates the note can't cut the ring off. */
+  .cart-drawer__note .control:focus-visible {
+    outline-offset: calc(-1 * var(--focus-offset));
+  }
+
+  @supports selector(::details-content) {
+    .cart-drawer__note::details-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 0fr;
+      overflow: clip;
+      overflow-clip-margin: var(--control-pad-xs);
+      transition:
+        grid-template-rows var(--duration-medium) var(--ease),
+        content-visibility var(--duration-medium) allow-discrete;
+    }
+
+    .cart-drawer__note[open]::details-content {
+      grid-template-rows: 1fr;
+    }
   }
 {% endstylesheet %}
 

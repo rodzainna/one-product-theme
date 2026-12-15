@@ -95,3 +95,74 @@ describe("a long unbroken word in a question", () => {
     );
   });
 });
+
+describe("opening and closing motion", () => {
+  // Playwright's WebKit keeps a closing item's content only when it can animate content-visibility.
+  const webkit =
+    /AppleWebKit/.test(navigator.userAgent) &&
+    !/Chrome/.test(navigator.userAgent);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  const renderMoving = () =>
+    render(
+      `<style>:root { --duration-medium: 1s; --ease: linear; --control-pad-m: 12px; --control-pad-xs: 4px; }
+        ${itemCss}</style>${item("First")}`,
+    )[0];
+
+  test("the answer grows open, and shrinks closed where the browser can", async () => {
+    const details = renderMoving();
+    const height = () => details.offsetHeight;
+    const closed = height();
+    details.querySelector("summary").click();
+    await wait(300);
+    const opening = height();
+    expect(opening).toBeGreaterThan(closed);
+    await wait(1000);
+    const open = height();
+    expect(opening).toBeLessThan(open);
+    details.querySelector("summary").click();
+    await wait(300);
+    if (!webkit) {
+      expect(height()).toBeGreaterThan(closed);
+      expect(height()).toBeLessThan(open);
+    }
+    await expect.poll(height, { timeout: 3000 }).toBe(closed);
+  });
+});
+
+describe("hover colour", () => {
+  const styles = `<style>:root { --color-accent: rgb(168, 65, 15); --color-foreground-muted: rgb(90, 80, 70);
+    --duration-medium: 0s; }\n${itemCss}</style>`;
+  const colour = (element) => getComputedStyle(element).color;
+  const accent = "rgb(168, 65, 15)";
+
+  test("hovering a question colours it and its chevron, without an underline", async () => {
+    const [details] = render(
+      styles +
+        item("First").replace(
+          "</summary>",
+          '<span class="accordion__icon">v</span></summary>',
+        ),
+    );
+    const summary = details.querySelector("summary");
+    const icon = details.querySelector(".accordion__icon");
+    expect(colour(icon)).not.toBe(accent);
+    await userEvent.hover(summary);
+    expect(colour(summary)).toBe(accent);
+    expect(colour(icon)).toBe(accent);
+    expect(getComputedStyle(summary).textDecorationLine).toBe("none");
+  });
+
+  test("an open item keeps its question and chevron in the accent colour", () => {
+    const [details] = render(
+      styles +
+        item("First", { open: true }).replace(
+          "</summary>",
+          '<span class="accordion__icon">v</span></summary>',
+        ),
+    );
+    expect(colour(details.querySelector("summary"))).toBe(accent);
+    expect(colour(details.querySelector(".accordion__icon"))).toBe(accent);
+    expect(colour(details.querySelector("p"))).not.toBe(accent);
+  });
+});

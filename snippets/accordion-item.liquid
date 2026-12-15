@@ -60,12 +60,16 @@
     line-height: var(--leading-tight);
     list-style: none;
     cursor: pointer;
+    transition: color var(--duration-medium) var(--ease);
   }
   .accordion__trigger::-webkit-details-marker {
     display: none;
   }
-  .accordion__trigger:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    .accordion__trigger:hover,
+    .accordion__trigger:hover .accordion__icon {
+      color: var(--color-accent);
+    }
   }
   .accordion__heading {
     min-width: 0;
@@ -80,32 +84,47 @@
     flex: none;
     margin-top: 0.125rem;
     color: var(--color-foreground-muted);
-    transition: rotate var(--duration) var(--ease);
+    transition:
+      rotate var(--duration-medium) var(--ease),
+      color var(--duration-medium) var(--ease);
+  }
+  .accordion__item[open] .accordion__trigger,
+  .accordion__item[open] .accordion__icon {
+    color: var(--color-accent);
   }
   .accordion__item[open] .accordion__icon {
     rotate: 180deg;
   }
+  /* The space under the answer is inside it, so the closing row can shrink to nothing. */
   .accordion__content {
-    padding-bottom: var(--control-pad-m);
+    min-height: 0;
+  }
+  .accordion__content::after {
+    content: '';
+    display: block;
+    height: var(--control-pad-m);
   }
   .accordion__content > :last-child {
     margin-bottom: 0;
   }
-  /* Height animation is an extra: other browsers just open instantly. */
-  @supports (interpolate-size: allow-keywords) {
-    .accordion__item {
-      interpolate-size: allow-keywords;
-    }
+  /* Inside, so the clipping that animates the answer can't cut the ring off. */
+  .accordion__content :focus-visible {
+    outline-offset: calc(-1 * var(--focus-offset));
+  }
+  /* Height animation is an extra: browsers without ::details-content just open instantly. */
+  @supports selector(::details-content) {
     .accordion__item::details-content {
-      height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 0fr;
       overflow: clip;
       overflow-clip-margin: var(--control-pad-xs);
       transition:
-        height var(--duration) var(--ease),
-        content-visibility var(--duration) allow-discrete;
+        grid-template-rows var(--duration-medium) var(--ease),
+        content-visibility var(--duration-medium) allow-discrete;
     }
     .accordion__item[open]::details-content {
-      height: auto;
+      grid-template-rows: 1fr;
     }
   }
 {% endstylesheet %}
