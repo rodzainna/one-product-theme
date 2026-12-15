@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import iconLiquid from "../../snippets/icon.liquid?raw";
 import messageLiquid from "../../snippets/message.liquid?raw";
+import newsletterLiquid from "../../blocks/_newsletter.liquid?raw";
 
 const stylesheet = (liquid) =>
   liquid.match(
@@ -11,7 +12,7 @@ const stylesheet = (liquid) =>
 const tokens = (
   scheme,
 ) => `:root { --space-s: 12px; --control-pad-xs: 8px; --control-pad-s: 12px; --control-pad-m: 16px;
-  --control-h-sm: 32px; --field-gap: 8px; --radius-input: 8px; --radius-full: 999px; --leading-normal: 1.5;
+  --control-h-sm: 32px; --target-min: 24px; --text-small: 14px; --field-gap: 8px; --radius-input: 8px; --radius-full: 999px; --leading-normal: 1.5;
   --weight-ui: 600; --font-body: Arial, "Liberation Sans", sans-serif; --color-foreground: ${scheme.foreground};
   --color-background: ${scheme.background}; --color-success: ${scheme.success}; --color-error: ${scheme.error}; }
   p, ul { margin: 0; }
@@ -29,13 +30,20 @@ const dark = {
   error: "#ff9c8a",
 };
 
-const check = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5 9-10"/></svg>`;
-const render = ({ type = "success", body, scheme = light, dir = "ltr" }) => {
+const check = (size) =>
+  `<svg class="icon${size ? " icon--sm" : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5 9-10"/></svg>`;
+const render = ({
+  type = "success",
+  body,
+  scheme = light,
+  dir = "ltr",
+  size = "",
+}) => {
   document.documentElement.dir = dir;
   document.body.innerHTML = `
     <style>${tokens(scheme)}${stylesheet(iconLiquid)}${stylesheet(messageLiquid)}</style>
-    <div class="message message--${type}" role="${type === "error" ? "alert" : "status"}">
-      <span class="message__badge">${check}</span>
+    <div class="message message--${type}${size ? ` message--${size}` : ""}" role="${type === "error" ? "alert" : "status"}">
+      <span class="message__badge">${check(size)}</span>
       <div class="message__body">${body}</div>
     </div>`;
   const box = (selector) =>
@@ -53,6 +61,70 @@ describe("the markup", () => {
     expect(messageLiquid).toMatch(
       /<span class="message__badge">\s*{%-\s*if type == 'error'\s*-%}\s*{%-\s*render 'icon', name: 'alert'[\s\S]*?render 'icon', name: 'check'[\s\S]*?<\/span>/,
     );
+  });
+});
+
+describe("the small size", () => {
+  test("the footer sign-up asks for it, for success and for errors", () => {
+    expect(newsletterLiquid).toMatch(
+      /render 'message', type: 'success',[^%]*size: 'small'/,
+    );
+    expect(newsletterLiquid).toMatch(
+      /render 'message', type: 'error',[^%]*size: 'small'/,
+    );
+  });
+
+  test("asks the icon for its sm size, which the icon snippet understands", () => {
+    expect(messageLiquid).toMatch(
+      /if size == 'small'\s*assign icon_size = 'sm'\s*endif/,
+    );
+    expect(messageLiquid).toContain("name: 'check', size: icon_size");
+    expect(messageLiquid).toContain("name: 'alert', size: icon_size");
+    expect(iconLiquid).toContain("if size == 'sm'");
+  });
+
+  test("shrinks the icon to 16px, centred in the 24px badge", () => {
+    const ui = render({
+      body: "<p>Thanks for subscribing.</p>",
+      size: "small",
+    });
+    const icon = ui.box(".icon");
+    const badge = ui.box(".message__badge");
+    expect(icon.width).toBe(16);
+    expect(icon.height).toBe(16);
+    expect(icon.left + icon.width / 2).toBeCloseTo(
+      badge.left + badge.width / 2,
+      0,
+    );
+  });
+
+  test("uses a 24px badge, small text and tighter padding", () => {
+    const normal = render({ body: "<p>Thanks for subscribing.</p>" });
+    const normalHeight = normal.box(".message").height;
+    const ui = render({
+      body: "<p>Thanks for subscribing.</p>",
+      size: "small",
+    });
+    const badge = ui.box(".message__badge");
+    expect(badge.width).toBe(24);
+    expect(badge.height).toBe(24);
+    expect(ui.style(".message__body p").fontSize).toBe("14px");
+    expect(ui.style(".message").paddingTop).toBe("8px");
+    expect(ui.box(".message").height).toBeLessThan(normalHeight - 12);
+  });
+
+  test("keeps the text centred on the badge and the edge on the start side", () => {
+    const ui = render({
+      body: "<p>Thanks for subscribing.</p>",
+      size: "small",
+    });
+    const badge = ui.box(".message__badge");
+    const text = ui.box(".message__body p");
+    expect(text.top + text.height / 2).toBeCloseTo(
+      badge.top + badge.height / 2,
+      0,
+    );
+    expect(ui.style(".message").borderInlineStartWidth).toBe("4px");
   });
 });
 
