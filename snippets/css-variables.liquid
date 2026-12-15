@@ -4,6 +4,7 @@
   assign body_weight = body.weight | plus: 0
 
   assign body_bold = body | font_modify: 'weight', 'bolder'
+  assign body_medium = body | font_modify: 'weight', '500'
   assign body_italic = body | font_modify: 'style', 'italic'
   assign body_bold_italic = body_bold | font_modify: 'style', 'italic'
   assign heading_italic = heading | font_modify: 'style', 'italic'
@@ -32,6 +33,9 @@
 {% style %}
   {{ body | font_face: font_display: 'swap' }}
   {{ body_bold | font_face: font_display: 'swap' }}
+  {%- unless body_weight == 500 %}
+    {{ body_medium | font_face: font_display: 'swap' }}
+  {%- endunless %}
   {{ body_italic | font_face: font_display: 'swap' }}
   {{ body_bold_italic | font_face: font_display: 'swap' }}
   {%- unless ui.weight == body.weight or ui.weight == body_bold.weight %}
@@ -48,6 +52,7 @@
     --font-heading: {{ heading.family }}, {{ heading.fallback_families }};
     --font-heading-style: {{ heading.style }};
     --weight-body: {{ body.weight }};
+    --weight-medium: 500;
     --weight-ui: {{ ui.weight }};
     --weight-heading: {{ heading.weight }};
     --heading-scale: {{ settings.heading_scale | divided_by: 100.0 }};
@@ -61,6 +66,7 @@
     --layer-header: 10;
     --layer-temporary: 20;
     --shadow-stack: 0 -16px 40px rgb(0 0 0 / 0.25);
+    --shadow-panel: 0 16px 24px rgb(0 0 0 / 0.08);
 
     --radius-button: {{ settings.button_radius }}px;
     --radius-card: {{ settings.card_radius }}px;
@@ -96,6 +102,7 @@
     --drawer-width: 26rem;
 
     --duration: 0.2s;
+    --duration-medium: 0.3s;
     --duration-spin: 0.8s;
     --duration-cue: 1.6s;
     --duration-zoom: 0.6s;
@@ -136,6 +143,7 @@
   @media (prefers-reduced-motion: reduce) {
     :root {
       --duration: 0s;
+      --duration-medium: 0s;
     }
   }
 
@@ -167,6 +175,7 @@
       --color-foreground-muted: color-mix(in srgb, var(--color-foreground) 75%, var(--color-background));
       --color-control-border: color-mix(in srgb, var(--color-foreground) 55%, var(--color-background));
       --color-border: color-mix(in srgb, var(--color-foreground) 15%, var(--color-background));
+      --color-tint: color-mix(in srgb, var(--color-foreground) 6%, transparent);
       --color-hover: color-mix(in srgb, var(--color-foreground) 8%, transparent);
       --color-active: color-mix(in srgb, var(--color-foreground) 14%, transparent);
       --focus-ring: 3px solid var(--color-accent);

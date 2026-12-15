@@ -48,7 +48,7 @@ describe("header group", () => {
       /<button[^>]*aria-label="Open menu"[^>]*data-dialog-open="MenuDrawer"/,
     );
     expect(html).toMatch(
-      /<dialog\s+class="dialog dialog--drawer"\s+id="MenuDrawer"/,
+      /<dialog\s+class="dialog dialog--drawer menu-drawer"\s+id="MenuDrawer"/,
     );
   });
 
@@ -63,7 +63,7 @@ describe("header group", () => {
       // The script and styles find the panel as the button's next sibling, inside a li marked data-submenu.
       expect(html).toMatch(
         new RegExp(
-          `aria-controls="${id}"[^>]*>[\\s\\S]*?</button>\\s*<ul class="menu__submenu" id="${id}">`,
+          `aria-controls="${id}"[^>]*>[\\s\\S]*?</button>\\s*<div class="menu__panel">\\s*<ul class="menu__submenu" id="${id}">`,
         ),
       );
     }

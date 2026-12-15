@@ -33,20 +33,29 @@
         >
           {%- render 'icon', name: 'chevron-down', size: 'sm' -%}
         </button>
-        <ul class="menu__submenu" id="{{ panel_id }}">
-          {%- for child in link.links -%}
-            <li>
-              {%- render 'menu-link', link: child, class: 'menu__link' -%}
-              {%- if child.links.size > 0 -%}
-                <ul class="menu__sublist">
-                  {%- for grandchild in child.links -%}
-                    <li>{%- render 'menu-link', link: grandchild, class: 'menu__link' -%}</li>
-                  {%- endfor -%}
-                </ul>
-              {%- endif -%}
-            </li>
-          {%- endfor -%}
-        </ul>
+        <div class="menu__panel">
+          <ul class="menu__submenu" id="{{ panel_id }}">
+            {%- comment -%} The drawer's parent row only opens the list, so its page is offered here. {%- endcomment -%}
+            {%- if link.url != '#' -%}
+              <li class="menu__all">
+                {%- assign view_all = 'header.view_all' | t: title: link.title -%}
+                {%- render 'menu-link', link: link, class: 'menu__link', label: view_all -%}
+              </li>
+            {%- endif -%}
+            {%- for child in link.links -%}
+              <li>
+                {%- render 'menu-link', link: child, class: 'menu__link' -%}
+                {%- if child.links.size > 0 -%}
+                  <ul class="menu__sublist">
+                    {%- for grandchild in child.links -%}
+                      <li>{%- render 'menu-link', link: grandchild, class: 'menu__link' -%}</li>
+                    {%- endfor -%}
+                  </ul>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+        </div>
       {%- endif -%}
     </li>
   {%- endfor -%}
@@ -62,8 +71,10 @@
   .menu__link {
     display: inline-block;
     padding-block: var(--space-xs);
+    font-weight: var(--weight-medium);
     text-decoration: none;
     overflow-wrap: anywhere;
+    transition: color var(--duration-medium) var(--ease);
   }
 
   @media (hover: hover) {
@@ -79,27 +90,10 @@
     color: var(--color-accent);
   }
 
-  .menu__submenu .menu__link[aria-current] {
-    position: relative;
-  }
-
-  .menu__submenu .menu__link[aria-current]::before {
-    content: '';
-    position: absolute;
-    inset-block: var(--space-xs);
-    inset-inline-start: calc(-1 * var(--space-xs));
-    inline-size: 3px;
-    background: currentColor;
-  }
-
   /* Forced colours repaint the colour and bars, so an underline marks the page there. */
   @media (forced-colors: active) {
     .menu__link[aria-current] {
       text-decoration: underline;
-    }
-
-    .menu--drawer .menu__item > .menu__link:not([aria-current]) {
-      border-inline-start-color: Canvas;
     }
   }
 
@@ -124,19 +118,27 @@
   }
 
   .menu__toggle .icon {
-    transition: rotate var(--duration) var(--ease);
+    transition: rotate var(--duration-medium) var(--ease);
   }
 
   .menu__toggle[aria-expanded='true'] .icon {
     rotate: 180deg;
   }
 
-  .menu__toggle + .menu__submenu {
+  .menu__panel {
+    display: contents;
+  }
+
+  .menu__toggle + .menu__panel > .menu__submenu {
     display: none;
   }
 
-  .menu__toggle[aria-expanded='true'] + .menu__submenu {
+  .menu__toggle[aria-expanded='true'] + .menu__panel > .menu__submenu {
     display: block;
+  }
+
+  .menu--bar .menu__all {
+    display: none;
   }
 
   .menu__submenu,
@@ -158,7 +160,8 @@
     color: var(--color-foreground-muted);
   }
 
-  /* The header row: sub-menus are panels under their link. */
+  /* The header row: a sub-menu is a panel across the whole header (sections/header.liquid is its
+     containing block), with a column for each item. */
   .menu--bar {
     display: flex;
     flex-wrap: wrap;
@@ -167,44 +170,75 @@
   }
 
   .menu--bar .menu__item {
-    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-2xs);
   }
 
-  .menu--bar .menu__link {
-    font-weight: var(--weight-ui);
+  .menu--bar .menu__link[aria-current] {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.3em;
   }
 
-  .menu--bar .menu__item > .menu__link[aria-current] {
-    text-decoration: underline 2px;
-    text-underline-offset: 0.2em;
+  .menu--bar .menu__item:has(> .menu__toggle[aria-expanded='true']) > .menu__link,
+  .menu--bar .menu__toggle[aria-expanded='true'] {
+    color: var(--color-accent);
   }
 
   .menu--bar .menu__submenu {
     position: absolute;
     inset-block-start: 100%;
-    inset-inline-start: 0;
+    inset-inline: 0;
     box-sizing: border-box;
-    min-inline-size: 14rem;
-    padding: var(--space-xs) var(--space-s);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: start;
+    gap: var(--space-m) var(--space-2xl);
+    padding: var(--space-m) var(--page-margin);
+    border-block: 1px solid var(--color-border);
     background: var(--color-background);
     color: var(--color-foreground);
+    box-shadow: var(--shadow-panel);
     /* A long menu scrolls inside the panel, since the sticky header can't scroll away. */
     max-block-size: calc(100svh - var(--header-group-h, 0px) - var(--space-m));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
-  /* The last panel opens inwards, so it stays on screen. */
-  .menu--bar .menu__item:last-child .menu__submenu {
-    inset-inline: auto 0;
+  .menu--bar .menu__toggle[aria-expanded='true'] + .menu__panel > .menu__submenu {
+    display: flex;
   }
 
-  /* The phone menu: one column, sub-menus expand in place. */
+  .menu--bar .menu__submenu > li {
+    min-inline-size: 10rem;
+    max-inline-size: 16rem;
+  }
+
+  /* Where columns have pages under them, each column's own link reads as its heading. */
+  .menu--bar .menu__submenu:has(.menu__sublist) > li > .menu__link {
+    font-size: var(--text-caption);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .menu--bar .menu__submenu:has(.menu__sublist) > li > .menu__link:not(:hover, [aria-current]) {
+    color: var(--color-foreground-muted);
+  }
+
+  .menu--bar .menu__sublist {
+    padding-inline-start: 0;
+  }
+
+  .menu--bar .menu__sublist .menu__link:not(:hover, [aria-current]) {
+    color: var(--color-foreground);
+  }
+
+  /* The phone menu: one column, sub-menus expand in place. Its rows run the drawer's full width,
+     cancelling the body's padding, so the current page's bar sits on the drawer's edge. */
+  .menu--drawer {
+    margin-inline: calc(-1 * var(--space-m));
+  }
+
   .menu--drawer .menu__item {
     display: flex;
     flex-wrap: wrap;
@@ -220,47 +254,152 @@
     display: flex;
     flex: 1;
     align-items: center;
-    justify-content: space-between;
     min-block-size: var(--control-h);
-    padding-inline-start: var(--space-xs);
-    border-inline-start: 3px solid transparent;
+    /* The text lines up with the drawer's title. */
+    padding-inline: var(--space-m);
     font-family: var(--font-body);
-    font-size: var(--text-h4);
-    font-weight: var(--weight-ui);
+    font-size: var(--text-h5);
     line-height: var(--leading-tight);
   }
 
-  /* An arrow on plain links; a link with a sub-menu has its own chevron button. */
-  .menu--drawer .menu__item:not([data-submenu]) > .menu__link::after {
-    content: '›' / '';
-    color: var(--color-foreground-muted);
-    font-size: var(--text-h4);
-    font-weight: var(--weight-body);
+  /* The page you are on also gets a bar on the drawer's edge, so a long list shows it at a glance. */
+  .menu--drawer .menu__link {
+    position: relative;
   }
 
-  .menu--drawer .menu__item > .menu__link[aria-current]::after {
-    color: inherit;
+  .menu--drawer .menu__link[aria-current]::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    background: currentColor;
+  }
+
+  /* Only a sub-menu has a chevron; it sits under the drawer's Close button. */
+  .menu--drawer .menu__toggle {
+    align-self: stretch;
+    width: calc(var(--control-h) + 2 * var(--space-xs));
+    height: auto;
+    min-height: var(--control-h);
+    border-radius: 0;
+  }
+
+  /* A soft tint across the row under the pointer or finger. The current page keeps only its own
+     mark: a tint behind its accent text would cost contrast. */
+  .menu--drawer .menu__link,
+  .menu--drawer .menu__toggle {
+    transition:
+      color var(--duration-medium) var(--ease),
+      background-color var(--duration-medium) var(--ease);
+  }
+
+  .menu--drawer .menu__link:not([aria-current]):active,
+  .menu--drawer [data-submenu]:has(> .menu__toggle:active) > .menu__link:not([aria-current]) {
+    color: var(--color-foreground);
+    background: var(--color-hover);
+  }
+
+  .menu--drawer .menu__toggle:active,
+  .menu--drawer [data-submenu]:has(> .menu__link:active) > .menu__toggle {
+    background: var(--color-hover);
   }
 
   @media (hover: hover) {
-    .menu--drawer .menu__item > .menu__link:hover::after {
-      color: inherit;
+    .menu--drawer .menu__link:not([aria-current]):hover,
+    .menu--drawer [data-submenu]:has(> .menu__toggle:hover) > .menu__link:not([aria-current]) {
+      color: var(--color-foreground);
+      background: var(--color-hover);
+    }
+
+    .menu--drawer .menu__toggle:hover,
+    .menu--drawer [data-submenu]:has(> .menu__link:hover) > .menu__toggle {
+      background: var(--color-hover);
     }
   }
 
-  /* The arrow points the other way when the page reads right to left. */
-  .menu--drawer:dir(rtl) .menu__item:not([data-submenu]) > .menu__link::after {
-    content: '‹' / '';
+  /* An open sub-menu and its own row share one tinted block, so its links read as that row's. */
+  .menu--drawer .menu__item[data-submenu] {
+    transition: background-color var(--duration-medium) var(--ease);
   }
 
-  /* The page you are on also gets a bar, so the drawer's long list shows it at a glance. */
-  .menu--drawer .menu__item > .menu__link[aria-current] {
-    border-inline-start-color: var(--color-accent);
+  .menu--drawer .menu__item:has(> .menu__toggle[aria-expanded='true']) {
+    background: var(--color-tint);
   }
 
-  .menu--drawer .menu__submenu {
+  .menu--drawer .menu__submenu > li:first-child {
+    padding-block-start: var(--space-2xs);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .menu--drawer .menu__submenu > li:last-child {
+    padding-block-end: var(--space-xs);
+  }
+
+  .menu--drawer .menu__submenu .menu__link {
+    padding-inline: var(--space-xl) var(--space-m);
+  }
+
+  /* A parent's row opens its list; it has no address in the drawer (assets/header-menu.js). */
+  .menu--drawer [data-submenu] > .menu__link {
+    cursor: pointer;
+  }
+
+  /* Once open, "View all" carries the current page's mark, not the row above it too. */
+  .menu--drawer [data-submenu]:has(> .menu__toggle[aria-expanded='true']):has(.menu__all) > .menu__link[aria-current] {
+    color: var(--color-foreground);
+    background: transparent;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  .menu--drawer .menu__sublist {
+    padding-inline-start: 0;
+  }
+
+  .menu--drawer .menu__sublist .menu__link {
+    padding-inline-start: var(--space-2xl);
+    font-size: var(--text-small);
+  }
+
+  /* The current page's row stays untinted inside the block: it stands out, and its accent text
+     keeps its contrast. */
+  .menu--drawer [data-submenu]:has(> .menu__toggle[aria-expanded='true']) .menu__link[aria-current] {
+    background: var(--color-background);
+  }
+
+  /* A one-row grid can grow from nothing; a closed list is also hidden. WebKit only collapses it
+     when the list clips both ways. */
+  .menu--drawer .menu__panel {
+    display: grid;
     flex-basis: 100%;
-    padding-inline-start: var(--space-s);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--duration-medium) var(--ease);
+  }
+
+  .menu--drawer .menu__toggle[aria-expanded='true'] + .menu__panel {
+    grid-template-rows: 1fr;
+  }
+
+  .menu--drawer .menu__toggle + .menu__panel > .menu__submenu {
+    display: block;
+    min-height: 0;
+    overflow: clip;
+    visibility: hidden;
+    transition: visibility var(--duration-medium);
+  }
+
+  .menu--drawer .menu__toggle[aria-expanded='true'] + .menu__panel > .menu__submenu {
+    visibility: visible;
+  }
+
+  /* Rows reach the drawer's edge, so their ring is drawn inside them. */
+  .menu--drawer .menu__link:focus-visible,
+  .menu--drawer .menu__toggle:focus-visible {
+    outline-offset: calc(-1 * var(--focus-offset));
   }
 
   /* Without scripting there's no button; the panels open on hover and focus. */
@@ -271,7 +410,7 @@
 
     .menu--bar .menu__item:hover .menu__submenu,
     .menu--bar .menu__item:focus-within .menu__submenu {
-      display: block;
+      display: flex;
     }
   }
 {% endstylesheet %}

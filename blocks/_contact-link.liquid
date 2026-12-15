@@ -23,6 +23,12 @@
     overflow-wrap: anywhere;
     min-height: var(--target-min);
     color: var(--color-foreground);
+    transition: color var(--duration-medium) var(--ease);
+  }
+  @media (hover: hover) {
+    .contact-link a:hover {
+      color: var(--color-accent);
+    }
   }
 {% endstylesheet %}
 

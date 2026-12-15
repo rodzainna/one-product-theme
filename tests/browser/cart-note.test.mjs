@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
 import criticalCss from "../../assets/critical.css?raw";
 import drawerLiquid from "../../sections/cart-drawer.liquid?raw";
 
@@ -12,7 +13,7 @@ const render = ({ open = false, label = "Add a note" } = {}) => {
   document.body.innerHTML = `
     <style>${criticalCss} body { margin: 0 } ${drawerCss}</style>
     <div id="drawer" style="width: 320px">
-      <details class="cart-drawer__note" ${open ? "open" : ""}>
+      <details class="cart-drawer__note details-slide" ${open ? "open" : ""}>
         <summary>
           <span class="cart-drawer__note-label">${label}</span>
           <span class="cart-drawer__note-icon"><svg class="icon" aria-hidden="true" width="16" height="16"></svg></span>
@@ -40,6 +41,10 @@ describe("the cart drawer note toggle", () => {
     );
   });
 
+  test("slides open with the shared details motion", () => {
+    expect(drawerLiquid).toContain('class="cart-drawer__note details-slide"');
+  });
+
   test("has no browser marker before its label", () => {
     const { summary, label } = render();
     expect(
@@ -64,6 +69,31 @@ describe("the cart drawer note toggle", () => {
       drawer.getBoundingClientRect().right,
     );
     expect(drawer.scrollWidth).toBeLessThanOrEqual(320);
+  });
+
+  test("takes the accent colour on hover, chevron too, without an underline", async () => {
+    const { summary, label, icon } = render();
+    document.body.style.cssText =
+      "--color-foreground-muted: rgb(85, 85, 85); --color-accent: rgb(168, 65, 15); --duration-medium: 0s; --ease: ease";
+    expect(getComputedStyle(label).color).not.toBe("rgb(168, 65, 15)");
+    await userEvent.hover(summary);
+    expect(getComputedStyle(label).color).toBe("rgb(168, 65, 15)");
+    expect(getComputedStyle(icon).color).toBe("rgb(168, 65, 15)");
+    expect(getComputedStyle(summary).textDecorationLine).toBe("none");
+    await userEvent.unhover(summary);
+    document.body.style.cssText = "";
+  });
+
+  test("keeps its label and chevron in the accent colour while open", () => {
+    const { label, icon } = render({ open: true });
+    document.body.style.cssText =
+      "--color-accent: rgb(168, 65, 15); --duration-medium: 0s; --ease: ease";
+    expect(getComputedStyle(label).color).toBe("rgb(168, 65, 15)");
+    expect(getComputedStyle(icon).color).toBe("rgb(168, 65, 15)");
+    expect(getComputedStyle(document.querySelector("textarea")).color).not.toBe(
+      "rgb(168, 65, 15)",
+    );
+    document.body.style.cssText = "";
   });
 
   test("turns the chevron over while the note is open", () => {

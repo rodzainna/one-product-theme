@@ -40,6 +40,8 @@
       {% render 'dialog', id: dialog_id, title: details_heading, content: details_html %}
     {%- endif -%}
   </div>
+{%- else -%}
+  <div data-block-empty hidden></div>
 {%- endif -%}
 
 {% stylesheet %}

@@ -212,6 +212,14 @@
     min-height: var(--target-min);
     color: var(--color-foreground-muted);
     font-size: var(--text-small);
+    transition: color var(--duration-medium) var(--ease);
+  }
+
+  /* Red, as it takes something away. */
+  @media (hover: hover) {
+    .cart-line__remove:hover {
+      color: var(--color-error);
+    }
   }
 
   .cart-line__price {

@@ -108,13 +108,33 @@
     title: drawer_title,
     content: drawer_menu,
     footer: drawer_footer,
-    class: 'dialog--drawer'
+    class: 'dialog--drawer menu-drawer'
   -%}
   <script src="{{ 'header-menu.js' | asset_url }}" type="module"></script>
 {%- endif -%}
 
 {% stylesheet %}
+  /* The phone menu takes the whole width, below the announcement bar while that is on screen
+     (--menu-top, set by assets/header-menu.js). The bar stays undimmed. */
+  .dialog.menu-drawer {
+    width: 100%;
+    max-width: none;
+    height: calc(100dvh - var(--menu-top, 0px));
+    margin-block: var(--menu-top, 0px) 0;
+  }
+
+  .dialog.menu-drawer::backdrop {
+    background: transparent;
+  }
+
+  /* The first row starts right under the title's divider. */
+  .menu-drawer .dialog__body {
+    padding-block-start: 0;
+  }
+
   .site-header {
+    /* Sub-menu panels span the header. */
+    position: relative;
     display: grid;
     grid-template-columns: var(--content-grid);
     border-block-end: 1px solid var(--color-border);
@@ -144,6 +164,12 @@
   }
   .site-header__nav {
     flex: 1 1 auto;
+  }
+  /* The menu fills the header's height, so the pointer can travel from a link down to its panel. */
+  .site-header__nav,
+  .site-header__nav > nav {
+    display: grid;
+    align-self: stretch;
   }
   .site-header__tools {
     display: flex;

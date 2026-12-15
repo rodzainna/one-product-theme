@@ -29,17 +29,51 @@ let pressedOutside = null;
 
 const onPointerDown = (event) => {
   const dialog = event.target.closest?.("dialog[open][data-close-outside]");
+  // While it is still sliding in, "outside" its box isn't where the person sees it.
   pressedOutside =
-    dialog && event.target === dialog && isOutside(dialog, event)
+    dialog &&
+    event.target === dialog &&
+    !dialog.getAnimations().length &&
+    isOutside(dialog, event)
       ? dialog
       : null;
 };
 
 /** Opens a <dialog> as a modal, keeping the page's width while its scrollbar is hidden. */
 export const openDialog = (dialog) => {
-  if (!dialog || dialog.open) return;
+  if (!dialog) return;
+  dialog.removeAttribute("data-closing");
+  if (dialog.open) return;
   measureScrollbar();
   dialog.showModal();
+};
+
+// The latest close of each dialog, so one that was reopened over can't end the next early.
+const closes = new WeakMap();
+
+/** Closes a <dialog> once its closing transition has run, or at once when there is none. */
+export const closeDialog = (dialog) => {
+  if (!dialog?.open || dialog.hasAttribute("data-closing")) return;
+  dialog.setAttribute("data-closing", "");
+  const close = Symbol();
+  closes.set(dialog, close);
+  const finish = () => {
+    // Opened again in the meantime.
+    if (!dialog.hasAttribute("data-closing") || closes.get(dialog) !== close)
+      return;
+    dialog.close();
+    dialog.removeAttribute("data-closing");
+  };
+  const running = dialog.getAnimations().map(({ finished }) => finished);
+  if (running.length) Promise.allSettled(running).then(finish);
+  else finish();
+};
+
+// Esc leaves the same way. When the browser won't let it be cancelled, the dialog just closes.
+const onCancel = (event) => {
+  if (!event.cancelable || !event.target.matches?.("dialog.dialog")) return;
+  event.preventDefault();
+  closeDialog(event.target);
 };
 
 const onClick = (event) => {
@@ -61,7 +95,7 @@ const onClick = (event) => {
   }
   const closer = event.target.closest("[data-dialog-close]");
   if (closer) {
-    closer.closest("dialog")?.close();
+    closeDialog(closer.closest("dialog"));
     return;
   }
   if (
@@ -69,7 +103,7 @@ const onClick = (event) => {
     event.target === pressedOutside &&
     isOutside(pressedOutside, event)
   ) {
-    pressedOutside.close();
+    closeDialog(pressedOutside);
   }
   pressedOutside = null;
 };
@@ -77,3 +111,5 @@ const onClick = (event) => {
 // A module runs once per page, however many dialogs load it.
 document.addEventListener("pointerdown", onPointerDown);
 document.addEventListener("click", onClick);
+// cancel doesn't bubble.
+document.addEventListener("cancel", onCancel, true);
