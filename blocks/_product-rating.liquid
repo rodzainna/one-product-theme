@@ -45,6 +45,8 @@
   <p class="product-rating product-rating--empty" {{ block.shopify_attributes }}>
     {{ 'products.product.no_rating' | t }}
   </p>
+{%- else -%}
+  <div data-block-empty hidden></div>
 {%- endif -%}
 
 {% stylesheet %}

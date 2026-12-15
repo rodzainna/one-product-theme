@@ -108,6 +108,53 @@ legend {
 
 a {
   color: inherit;
+  transition: color var(--duration-medium) var(--ease);
+}
+
+/* Whatever can be clicked shows the pointer; disabled controls keep the cursor they set. */
+:where(
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(input[type="checkbox"], input[type="radio"]),
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="submit"],
+  [role="button"],
+  [role="option"]
+):where(:not(:disabled, [aria-disabled="true"])) {
+  cursor: pointer;
+}
+
+/* Every text link changes colour on hover: to the accent, or from the accent to the text colour.
+   Controls drawn as buttons, chips and rows have their own hover. */
+@media (hover: hover) {
+  /* Plain links; any class that sets a colour wins over this one. */
+  a:where(:hover) {
+    color: var(--color-accent);
+  }
+
+  .announcement__link:hover,
+  .cart-line__title a:hover,
+  .compare__link:hover,
+  .faq__link:hover,
+  .footer-about__name:hover,
+  .linked-card:hover .linked-card__link,
+  a.product-rating:hover,
+  .site-header__logo:hover,
+  .testimonials__link:hover {
+    color: var(--color-accent);
+  }
+
+  .article__back:hover,
+  .blog__all:hover,
+  .collection-filters__clear:hover,
+  .link-button:hover,
+  .password__login:hover,
+  .rte a:hover {
+    color: var(--color-foreground);
+  }
 }
 
 #MainContent {

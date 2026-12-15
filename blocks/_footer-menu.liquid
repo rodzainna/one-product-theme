@@ -70,17 +70,18 @@
     font-size: var(--text-small);
     overflow-wrap: anywhere;
     text-decoration: none;
+    transition: color var(--duration-medium) var(--ease);
   }
 
   .footer-menu__link:focus-visible {
+    color: var(--color-accent);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
   @media (hover: hover) {
     .footer-menu__link:hover {
-      text-decoration: underline;
-      text-underline-offset: 3px;
+      color: var(--color-accent);
     }
   }
 {% endstylesheet %}

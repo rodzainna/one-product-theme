@@ -38,6 +38,13 @@
     gap: var(--space-s);
   }
 
+  /* A block with nothing to show (no reviews, no options, no pickup location) takes no gap. */
+  .buy-box__info > .shopify-block:has(> [data-block-empty]),
+  .buy-box__info > .shopify-block:has(> variant-picker[hidden]),
+  .buy-box__info > .shopify-block:has(> [data-variant-region]:empty) {
+    display: none;
+  }
+
   @media (min-width: 900px) {
     .buy-box {
       grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);

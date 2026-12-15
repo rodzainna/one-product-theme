@@ -94,6 +94,13 @@
     margin: 0;
     font-size: var(--text-h2);
     line-height: var(--leading-tight);
+    transition: color var(--duration-medium) var(--ease);
+  }
+  /* Tinged with the accent rather than all of it, so it stays readable over the shade. */
+  @media (hover: hover) {
+    a.tile:hover .tile__title {
+      color: color-mix(in srgb, var(--color-accent) 40%, var(--color-on-scrim));
+    }
   }
   .tile__arrow {
     color: var(--color-accent);
