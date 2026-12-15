@@ -41,7 +41,7 @@ const render = () => {
       * { box-sizing: border-box; }
       :root { --space-xs: 8px; --space-2xs: 4px; --space-s: 12px; --space-m: 16px; --space-l: 24px; --space-xl: 32px; --space-2xl: 48px; --page-margin: 16px; --weight-body: 400; --weight-medium: 500; --text-caption: 13px; --target-min: 24px;
         --radius-full: 999px; --radius-card: 12px; --color-border: #ddd; --color-background: #fff;
-        --color-foreground: #000; --color-foreground-muted: #555; --color-hover: #eee;
+        --color-foreground: #000; --color-foreground-muted: #555; --color-hover: #eee; --color-tint: #f4f4f4;
         --duration: 0s; --duration-medium: 0s; --header-group-h: 120px; --ease: ease; --weight-ui: 600; --weight-heading: 700; --color-accent: rgb(168, 65, 15); --font-body: Arial, sans-serif; --font-heading: Georgia, serif; --text-h4: 20px; --text-h5: 18px; --text-h3: 24px; --control-h: 44px; --leading-tight: 1.25; }
       ${stylesheet}
     </style>

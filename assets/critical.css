@@ -111,6 +111,35 @@ a {
   transition: color var(--duration-medium) var(--ease);
 }
 
+/* A <details> whose content slides open and shut (accordion items, the cart note). The slide is
+   an extra: browsers without ::details-content just open it instantly. */
+.details-slide > :not(summary) {
+  min-height: 0;
+}
+
+/* Inside, so the clipping that animates the content can't cut the ring off. */
+.details-slide > :not(summary):focus-visible,
+.details-slide > :not(summary) :focus-visible {
+  outline-offset: calc(-1 * var(--focus-offset));
+}
+
+@supports selector(::details-content) {
+  .details-slide::details-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 0fr;
+    overflow: clip;
+    overflow-clip-margin: var(--control-pad-xs);
+    transition:
+      grid-template-rows var(--duration-medium) var(--ease),
+      content-visibility var(--duration-medium) allow-discrete;
+  }
+
+  .details-slide[open]::details-content {
+    grid-template-rows: 1fr;
+  }
+}
+
 /* Whatever can be clicked shows the pointer; disabled controls keep the cursor they set. */
 :where(
   button,

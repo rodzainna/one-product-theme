@@ -13,7 +13,7 @@ const render = ({ open = false, label = "Add a note" } = {}) => {
   document.body.innerHTML = `
     <style>${criticalCss} body { margin: 0 } ${drawerCss}</style>
     <div id="drawer" style="width: 320px">
-      <details class="cart-drawer__note" ${open ? "open" : ""}>
+      <details class="cart-drawer__note details-slide" ${open ? "open" : ""}>
         <summary>
           <span class="cart-drawer__note-label">${label}</span>
           <span class="cart-drawer__note-icon"><svg class="icon" aria-hidden="true" width="16" height="16"></svg></span>
@@ -39,6 +39,10 @@ describe("the cart drawer note toggle", () => {
     expect(summary).toMatch(
       /class="cart-drawer__note-label">[^<]*'cart\.note_toggle'[\s\S]*class="cart-drawer__note-icon">[^<]*'chevron-down'/,
     );
+  });
+
+  test("slides open with the shared details motion", () => {
+    expect(drawerLiquid).toContain('class="cart-drawer__note details-slide"');
   });
 
   test("has no browser marker before its label", () => {

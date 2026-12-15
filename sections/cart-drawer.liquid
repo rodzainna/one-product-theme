@@ -36,7 +36,7 @@
           assign note_id = 'CartNote-' | append: section.id
           assign note_attributes = 'form="' | append: form_id | append: '" data-cart-note'
         -%}
-        <details class="cart-drawer__note" id="CartDrawerNote" data-cart-keep {% if cart.note != blank %}open{% endif %}>
+        <details class="cart-drawer__note details-slide" id="CartDrawerNote" data-cart-keep {% if cart.note != blank %}open{% endif %}>
           <summary>
             <span class="cart-drawer__note-label">{{ 'cart.note_toggle' | t }}</span>
             <span class="cart-drawer__note-icon">{% render 'icon', name: 'chevron-down', size: 'sm' %}</span>
@@ -147,32 +147,6 @@
 
   .cart-drawer__note[open] .cart-drawer__note-icon {
     rotate: 180deg;
-  }
-
-  .cart-drawer__note > :not(summary) {
-    min-height: 0;
-  }
-
-  /* Inside, so the clipping that animates the note can't cut the ring off. */
-  .cart-drawer__note .control:focus-visible {
-    outline-offset: calc(-1 * var(--focus-offset));
-  }
-
-  @supports selector(::details-content) {
-    .cart-drawer__note::details-content {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 0fr;
-      overflow: clip;
-      overflow-clip-margin: var(--control-pad-xs);
-      transition:
-        grid-template-rows var(--duration-medium) var(--ease),
-        content-visibility var(--duration-medium) allow-discrete;
-    }
-
-    .cart-drawer__note[open]::details-content {
-      grid-template-rows: 1fr;
-    }
   }
 {% endstylesheet %}
 
