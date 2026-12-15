@@ -4,7 +4,7 @@
 
 An industry-agnostic Shopify theme for stores that sell one product. Every heading, image, colour and font comes from theme settings and blocks, so the same theme suits a coffee brand, a gadget or a skincare line.
 
-> **Status:** in development. Every section and standard page is built, and the coffee demo store is live.
+> **Status:** in development. Every section and standard page is built, and three demo stores are live.
 
 <p>
   <img src="docs/screenshots/home-desktop.webp" width="75.3%" alt="Kalayo Beans home page on a desktop: announcement bar, header with menu and country selector, and a hero reading &quot;Fire-roasted. Mountain-grown.&quot; over a coffee cup photo, with a Shop now button">
@@ -18,7 +18,7 @@ An industry-agnostic Shopify theme for stores that sell one product. Every headi
   <img src="docs/screenshots/menu-phone.webp" width="24%" alt="Phone menu drawer with six links and a country selector at the bottom">
 </p>
 
-From the [coffee demo store](#demo-store). Top: home page on a desktop and a phone. Bottom, left to right: product page, cart drawer, review wall and phone menu.
+From the [coffee demo store](#demo-stores). Top: home page on a desktop and a phone. Bottom, left to right: product page, cart drawer, review wall and phone menu.
 
 ## What it is
 
@@ -27,9 +27,31 @@ From the [coffee demo store](#demo-store). Top: home page on a desktop and a pho
 - **Theme Store standards as the target.** It is being built to the Shopify Theme Store requirements (accessibility, performance, translations, required templates), without being submitted. The final audit, performance testing and the real-device browser pass are still to come.
 - **Online Store 2.0.** Sections, JSON templates and theme blocks, on top of the [Shopify Skeleton theme](https://github.com/Shopify/skeleton-theme) v1.0.0. The first commit is Skeleton without its `.github` folder, so everything after it is this theme's own work.
 
-## Demo store
+## Demo stores
 
-**Kalayo Beans**, a fictional single-origin coffee brand, runs on this theme, on a Shopify development store: [one-product-coffee.myshopify.com](https://one-product-coffee.myshopify.com). The storefront is password protected: enter `12345` when asked. Orders aren't fulfilled.
+Three fictional brands run on this theme. The code is the same on each; only settings and content differ.
+
+| Store                                                      | Product                             | Market                                       |
+| ---------------------------------------------------------- | ----------------------------------- | -------------------------------------------- |
+| [Kalayo Beans](https://one-product-coffee.myshopify.com)   | Single-origin coffee                | Australia, also ships to Japan and Singapore |
+| [HBee Lipbalm](https://one-product-skincare.myshopify.com) | Beeswax lip balm in three flavours  | United States                                |
+| [TrackMe Tags](https://one-product-tech.myshopify.com)     | Bluetooth tracker for keys and bags | United States                                |
+
+They are Shopify development stores, so each storefront is password protected: enter `12345` when asked. Orders aren't fulfilled.
+
+<p>
+  <img src="docs/screenshots/hbee-home-desktop.webp" width="75%" alt="HBee Lipbalm home page on a desktop: announcement bar, header with menu, and a hero reading &quot;Soft lips, sweet as honey&quot; beside a drawing of a lip balm tube in a honeycomb, with a Shop HBee button">
+  <img src="docs/screenshots/hbee-home-phone.webp" width="21.9%" alt="The HBee Lipbalm home page on a phone, with the menu button in the header">
+</p>
+
+<p>
+  <img src="docs/screenshots/trackme-home-desktop.webp" width="75%" alt="TrackMe Tags home page on a desktop: announcement bar, header with menu, and a hero reading &quot;Never lose your keys again&quot; beside a drawing of a tag ringing on a sofa, with a Shop TrackMe button">
+  <img src="docs/screenshots/trackme-home-phone.webp" width="21.9%" alt="The TrackMe Tags home page on a phone, with the menu button in the header">
+</p>
+
+Home pages on a desktop and a phone: HBee Lipbalm, then TrackMe Tags.
+
+The two videos show Kalayo Beans.
 
 **Phone** (32 seconds): scrolling through the home page, the product gallery and size picker, the cart drawer, and switching the country to Japan to see prices in yen.
 
@@ -41,9 +63,9 @@ https://github.com/user-attachments/assets/db9b41b0-6a17-4879-9480-584ddfc9e8bd
 
 ## Features
 
-- **Product page:** variant picker (pills, dropdown or swatches), price states with compare-at and unit price, tax line, selling plans, pickup availability, a gallery with images, video, YouTube, Vimeo and 3D, and a sticky add-to-cart bar.
+- **Product page:** variant picker (pills, dropdown or swatches), price states with compare-at and unit price, tax line, selling plans, pickup availability, a gallery with images, video, YouTube, Vimeo and 3D, a sticky add-to-cart bar, and related or complementary products.
 - **Cart:** a cart drawer and a cart page, both updated through the Cart AJAX API. With the cart drawer, adding an item is announced to screen readers.
-- **Home and story sections:** hero (image or video), feature list, link tiles, image with text, FAQ, testimonials, review wall, comparison table, contact form and custom Liquid.
+- **Home and story sections:** hero (image or video), featured product, feature list, link tiles, image with text, FAQ, testimonials, review wall, comparison table, contact form and custom Liquid.
 - **Standard pages:** collection with filters and sort, collection list, search with predictive results, blog and article with comments, policy pages, 404, password page and a gift card page with a QR code.
 - **Site-wide:** announcement bar, sticky header, phone menu, country and language selectors, footer with newsletter, SEO and social metadata.
 - **Editor-friendly:** reviews, questions, comparison rows and footer columns can all be added from the editor's Add block list, and prices can show their currency code for other currencies.
@@ -153,10 +175,6 @@ The store tests (`pnpm test:store`) aren't part of CI: they need a live Shopify 
 - **Lighthouse:** the accessibility category scores 100 at phone size on the coffee demo store's home, product, cart, about, reviews, compare, FAQ, contact and blog pages (December 2026). Performance wasn't part of that run.
 - **Not verified yet:** performance, real Safari and iPhone, in-app browsers, and screen readers (VoiceOver and NVDA). These checks are planned before launch.
 
-## Roadmap
-
-- Gadget and skincare presets, to show the same theme works across industries with settings and content only.
-
 ## Author
 
 Built by Rodzainna Hamisain, a senior full-stack developer. [Portfolio](https://rodzainna.com) · [LinkedIn](https://linkedin.com/in/rodzainna)
@@ -167,7 +185,7 @@ Based on Shopify Skeleton theme, © Shopify Inc. Changes © 2026 Rodzainna Hamis
 
 Icons are mostly from [Lucide](https://lucide.dev) (ISC), some of them derived from [Feather](https://feathericons.com) (MIT), plus a few drawn for this theme. Social icons are from [Simple Icons](https://simpleicons.org) (CC0). The full notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-The demo store's photos, also seen in the screenshots and videos, are free photos from [Unsplash](https://unsplash.com) under the [Unsplash License](https://unsplash.com/license), not covered by LICENSE.md. The product bag images are AI-generated for the fictional Kalayo Beans brand. The bag images, the screenshots in `docs/screenshots` and the demo videos are for demonstration and aren't covered by LICENSE.md either.
+The coffee demo store's photos, also seen in its screenshots and videos, are free photos from [Unsplash](https://unsplash.com) under the [Unsplash License](https://unsplash.com/license), not covered by LICENSE.md. The product bag images are AI-generated for the fictional Kalayo Beans brand. The bag images, the screenshots in `docs/screenshots` and the demo videos are for demonstration and aren't covered by LICENSE.md either. Neither are the HBee Lipbalm and TrackMe Tags logos and illustrations.
 
 <details>
 <summary>Photo credits</summary>
