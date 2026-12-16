@@ -9,6 +9,8 @@
 import { openDialog } from "dialog";
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// The same breakpoint as the gallery's styles: one media in view, thumbnails below.
+const desktop = matchMedia("(min-width: 900px)");
 
 // Videos and models that are playing stop when they're no longer the one in view.
 const pause = (item) => {
@@ -28,6 +30,7 @@ const pause = (item) => {
 export class ProductGallery extends HTMLElement {
   #section;
   #track;
+  #stage;
   #observer;
   #resize;
   #controls;
@@ -35,14 +38,19 @@ export class ProductGallery extends HTMLElement {
   #viewerTrack;
   #viewerObserver;
   #viewerCurrent = null;
+  #viewerTarget = null;
+  #settle = 0;
 
   connectedCallback() {
     this.#section = this.closest(".shopify-section") ?? document;
     this.#track = this.querySelector(".gallery__track");
+    this.#stage = this.#track.parentElement;
     this.addEventListener("click", this.#onClick);
+    desktop.addEventListener("change", this.#layout);
     this.#section.addEventListener("shopify:product:select", this.#onSelect);
 
-    // On phones the row scrolls; the item mostly in view becomes the current one.
+    // On phones the row scrolls by swipe; the item mostly in view becomes the current one.
+    // On desktop it only moves when a button or thumbnail asks, so nothing is guessed from it.
     this.#observer = new IntersectionObserver(this.#onIntersect, {
       root: this.#track,
       threshold: 0.6,
@@ -51,29 +59,30 @@ export class ProductGallery extends HTMLElement {
 
     // A scrolling row needs to take keyboard focus; a row that doesn't scroll shouldn't.
     this.#resize = new ResizeObserver(() => {
-      if (this.#scrolls) this.#track.tabIndex = 0;
+      if (this.#scrolls && !desktop.matches) this.#track.tabIndex = 0;
       else this.#track.removeAttribute("tabindex");
-      // The buttons' order and ends depend on whether the row scrolls.
-      this.#sync(this.items.find((item) => item.hasAttribute("data-current")));
+      this.#layout();
     });
     this.#resize.observe(this.#track);
 
     this.#controls = this.querySelector("[data-gallery-controls]");
     if (this.#controls) this.#controls.hidden = false;
     this.#setUpViewer();
-    this.#sync(this.items.find((item) => item.hasAttribute("data-current")));
+    this.#layout();
 
     this.#setUpModels();
   }
 
   disconnectedCallback() {
     this.removeEventListener("click", this.#onClick);
+    desktop.removeEventListener("change", this.#layout);
     this.#viewer?.removeEventListener("close", this.#onViewerClose);
     this.#viewer?.removeEventListener("keydown", this.#onViewerKey);
     this.#viewerObserver?.disconnect();
     this.#section.removeEventListener("shopify:product:select", this.#onSelect);
     this.#observer.disconnect();
     this.#resize.disconnect();
+    clearTimeout(this.#settle);
   }
 
   get items() {
@@ -156,30 +165,70 @@ export class ProductGallery extends HTMLElement {
   };
 
   #onIntersect = (entries) => {
-    if (!this.#scrolls) return;
+    if (!this.#scrolls || desktop.matches) return;
     // Only a media at least 60% in view counts, never one that just peeks in.
     const visible = entries.find((entry) => entry.intersectionRatio >= 0.6);
     if (visible) this.#setCurrent(visible.target.dataset.mediaId);
   };
 
-  /** Makes a media current and, in the phone row, scrolls it into view. */
+  // Desktop shows the media in the thumbnails' order, only the current one reachable, and keeps
+  // the row on it; phones keep the row's own order, with the starting media first, and the swipe.
+  #layout = () => {
+    const current = this.items.find((item) =>
+      item.hasAttribute("data-current"),
+    );
+    for (const item of this.items) {
+      if (desktop.matches) item.style.order = item.dataset.order;
+      else item.style.removeProperty("order");
+      item.inert = desktop.matches && item !== current;
+    }
+    if (current && desktop.matches && this.#scrolls) {
+      this.#track.scrollTo({
+        left: this.#scrollFor(current),
+        behavior: "instant",
+      });
+    }
+    this.#sync(current);
+  };
+
+  /** Makes a media current and scrolls the row to it, which slides it into view. */
   show(mediaId) {
     const item = this.#setCurrent(mediaId);
     if (!item || !this.#scrolls) return;
     // Scroll the row only, never the page.
+    const left = this.#scrollFor(item);
     this.#track.scrollTo({
-      left: item.offsetLeft - this.#track.offsetLeft,
+      left,
       behavior: reducedMotion.matches ? "auto" : "smooth",
     });
+    // On desktop a long glide can be cut short by the row's snapping (WebKit); land on the media then.
+    clearTimeout(this.#settle);
+    if (!desktop.matches) return;
+    this.#settle = setTimeout(() => {
+      const target = this.#scrollFor(item);
+      if (
+        item.hasAttribute("data-current") &&
+        Math.abs(this.#track.scrollLeft - target) > 2
+      ) {
+        this.#track.scrollTo({ left: target, behavior: "instant" });
+      }
+    }, 1000);
   }
 
-  // The ids in the order the shopper moves through them: the thumbnails', or the phone row's.
-  get #order() {
-    const thumbs = [...this.querySelectorAll(".gallery__thumb")];
-    const ids = (this.#scrolls || !thumbs.length ? this.items : thumbs).map(
-      (element) => element.dataset.mediaId,
+  // Where the row has to scroll to bring the item to its start edge, whichever way the page reads.
+  #scrollFor(item) {
+    return (
+      this.#track.scrollLeft +
+      item.getBoundingClientRect().left -
+      this.#track.getBoundingClientRect().left
     );
-    return ids;
+  }
+
+  // The ids in the order they sit in the row, which is the order the shopper moves through them.
+  get #order() {
+    return this.items
+      .sort((a, b) => a.offsetLeft - b.offsetLeft)
+      .map((item) => item.dataset.mediaId);
   }
 
   #step(by) {
@@ -191,15 +240,17 @@ export class ProductGallery extends HTMLElement {
     if (next) this.show(next);
   }
 
-  // One set of buttons rides on the current media; keyboard focus stays on the button used.
+  // One set of buttons: on the stage on desktop, on the current media on phones, where the media
+  // is only part of the row. Keyboard focus stays on the button used.
   #sync(current) {
     const controls = this.#controls;
     if (!controls || !current) return;
-    if (controls.parentElement !== current) {
+    const home = desktop.matches ? this.#stage : current;
+    if (controls.parentElement !== home) {
       const focused = controls.contains(document.activeElement)
         ? document.activeElement
         : null;
-      current.append(controls);
+      home.append(controls);
       focused?.focus({ preventScroll: true });
     }
     const ids = this.#order;
@@ -217,9 +268,7 @@ export class ProductGallery extends HTMLElement {
     if (!this.#viewer) return;
     this.#viewerTrack = this.#viewer.querySelector(".viewer__track");
     // The track is the keyboard stop; the body around it doesn't scroll.
-    if (this.#viewerTrack?.hasAttribute("tabindex")) {
-      this.#viewer.querySelector(".dialog__body")?.removeAttribute("tabindex");
-    }
+    this.#viewer.querySelector(".dialog__body")?.removeAttribute("tabindex");
     this.#viewer.addEventListener("close", this.#onViewerClose);
     this.#viewer.addEventListener("keydown", this.#onViewerKey);
     // The slide mostly in view is the one being viewed.
@@ -239,6 +288,7 @@ export class ProductGallery extends HTMLElement {
       item.hasAttribute("data-current"),
     );
     this.#viewerCurrent = null;
+    this.#viewerTarget = null;
     openDialog(this.#viewer);
     this.#goToSlide(current?.dataset.mediaId, "auto");
   }
@@ -251,12 +301,15 @@ export class ProductGallery extends HTMLElement {
     if (slide) this.#updateViewer(slide.dataset.mediaId);
   }
 
+  // Steps from where the last step is heading, so quick presses keep moving instead of repeating.
   #stepViewer(by) {
     const slides = this.#slides;
-    const index = slides.findIndex(
-      (slide) => slide.dataset.mediaId === this.#viewerCurrent,
-    );
-    slides[index + by]?.scrollIntoView({
+    const from = this.#viewerTarget ?? this.#viewerCurrent;
+    const index = slides.findIndex((slide) => slide.dataset.mediaId === from);
+    const target = slides[index + by];
+    if (!target) return;
+    this.#viewerTarget = target.dataset.mediaId;
+    target.scrollIntoView({
       inline: "start",
       block: "nearest",
       behavior: reducedMotion.matches ? "auto" : "smooth",
@@ -265,6 +318,7 @@ export class ProductGallery extends HTMLElement {
 
   #updateViewer(mediaId) {
     this.#viewerCurrent = mediaId;
+    if (mediaId === this.#viewerTarget) this.#viewerTarget = null;
     const slides = this.#slides;
     const index = slides.findIndex(
       (slide) => slide.dataset.mediaId === mediaId,
@@ -308,6 +362,7 @@ export class ProductGallery extends HTMLElement {
       if (isCurrent) current = item;
       else if (item.hasAttribute("data-current")) pause(item);
       item.toggleAttribute("data-current", isCurrent);
+      if (desktop.matches) item.inert = !isCurrent;
     }
     if (!current) return null;
     for (const thumb of this.querySelectorAll(".gallery__thumb")) {

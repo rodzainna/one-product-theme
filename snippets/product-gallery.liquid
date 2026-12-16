@@ -32,79 +32,80 @@
     id="{{ id }}"
     data-variant-media="{{ variant_media.id }}"
   >
-    <ul class="gallery__track" aria-label="{{ 'products.product.media.gallery' | t }}">
-      {%- comment -%} The starting media goes first, so phones show it and it loads first; thumbnails keep the admin order. {%- endcomment -%}
-      {%- for pass in (1..2) -%}
-        {%- for media in product.media -%}
-          {%- liquid
-            assign is_current = false
-            if media.id == current.id
-              assign is_current = true
-            endif
-            assign render_now = is_current
-            assign preload_media = false
-            if is_current and preload
-              assign preload_media = true
-            endif
-            if pass == 2
-              assign render_now = true
-              if is_current
-                assign render_now = false
+    <div class="gallery__stage">
+      <ul class="gallery__track" aria-label="{{ 'products.product.media.gallery' | t }}">
+        {%- comment -%} The starting media goes first, so phones show it and it loads first; thumbnails keep the admin order. {%- endcomment -%}
+        {%- for pass in (1..2) -%}
+          {%- for media in product.media -%}
+            {%- liquid
+              assign is_current = false
+              if media.id == current.id
+                assign is_current = true
               endif
-            endif
-            unless render_now
-              continue
-            endunless
-          -%}
-          <li
-            class="gallery__item"
-            data-media-id="{{ media.id }}"
-            data-media-type="{{ media.media_type }}"
-            {% if is_current %}
-              data-current
-            {% endif %}
-          >
-            {% render 'product-media',
-              media: media,
-              sizes: '(min-width: 900px) 52vw, 88vw',
-              square: square,
-              preload: preload_media,
-              product_title: product.title
-            %}
-            {%- if is_current -%}
-              {%- comment -%} One set of buttons; assets/product-gallery.js moves it onto whichever media is current. {%- endcomment -%}
-              <div class="gallery__controls" data-gallery-controls hidden>
-                {%- if count > 1 -%}
-                  {% render 'icon-button',
-                    icon: 'chevron-left',
-                    size: 'sm',
-                    class: 'gallery__control gallery__prev',
-                    label: previous_label,
-                    attributes: 'data-gallery-prev'
-                  %}
-                  {% render 'icon-button',
-                    icon: 'chevron-right',
-                    size: 'sm',
-                    class: 'gallery__control gallery__next',
-                    label: next_label,
-                    attributes: 'data-gallery-next'
-                  %}
-                {%- endif -%}
-                {%- if images.size > 0 -%}
-                  {% render 'icon-button',
-                    icon: 'zoom-in',
-                    size: 'sm',
-                    class: 'gallery__control gallery__zoom',
-                    label: zoom_label,
-                    attributes: 'data-gallery-zoom aria-haspopup="dialog"'
-                  %}
-                {%- endif -%}
-              </div>
-            {%- endif -%}
-          </li>
+              assign render_now = is_current
+              assign preload_media = false
+              if is_current and preload
+                assign preload_media = true
+              endif
+              if pass == 2
+                assign render_now = true
+                if is_current
+                  assign render_now = false
+                endif
+              endif
+              unless render_now
+                continue
+              endunless
+            -%}
+            <li
+              class="gallery__item"
+              data-media-id="{{ media.id }}"
+              data-media-type="{{ media.media_type }}"
+              data-order="{{ forloop.index0 }}"
+              {% if is_current %}
+                data-current
+              {% endif %}
+            >
+              {% render 'product-media',
+                media: media,
+                sizes: '(min-width: 900px) 52vw, 88vw',
+                square: square,
+                preload: preload_media,
+                product_title: product.title
+              %}
+            </li>
+          {%- endfor -%}
         {%- endfor -%}
-      {%- endfor -%}
-    </ul>
+      </ul>
+      {%- comment -%} One set of buttons: on desktop it stays on the stage, on phones assets/product-gallery.js moves it onto the current media. {%- endcomment -%}
+      <div class="gallery__controls" data-gallery-controls hidden>
+        {%- if count > 1 -%}
+          {% render 'icon-button',
+            icon: 'chevron-left',
+            size: 'sm',
+            class: 'gallery__control gallery__prev',
+            label: previous_label,
+            attributes: 'data-gallery-prev'
+          %}
+          {% render 'icon-button',
+            icon: 'chevron-right',
+            size: 'sm',
+            class: 'gallery__control gallery__next',
+            label: next_label,
+            attributes: 'data-gallery-next'
+          %}
+        {%- endif -%}
+        {%- if images.size > 0 -%}
+          {% render 'icon-button',
+            icon: 'zoom-in',
+            size: 'sm',
+            class: 'gallery__control gallery__zoom',
+            label: zoom_label,
+            attributes: 'data-gallery-zoom aria-haspopup="dialog"'
+          %}
+        {%- endif -%}
+      </div>
+    </div>
 
     {%- if count > 1 -%}
       <ul class="gallery__thumbs">
@@ -235,6 +236,7 @@
     list-style: none;
   }
 
+  .gallery__stage,
   .gallery__item {
     position: relative;
   }
@@ -293,7 +295,8 @@
   }
 
   /* The full screen viewer: one image at a time in a swipe row, with the same buttons. */
-  .dialog--viewer {
+  /* Two classes, so it wins over .dialog whichever stylesheet loads last. */
+  .dialog.dialog--viewer {
     width: 100%;
     max-width: none;
     height: 100dvh;
@@ -474,8 +477,17 @@
       --thumb-row: 0px;
     }
 
-    .gallery__item:not([data-current]) {
-      display: none;
+    /* One media in view; the same row as on phones, so the media slides when another is chosen. */
+    .gallery__track {
+      display: flex;
+      overflow-x: hidden;
+      scroll-snap-type: x mandatory;
+    }
+
+    .gallery__item {
+      flex: 0 0 100%;
+      min-width: 0;
+      scroll-snap-align: start;
     }
 
     /* Original keeps each media uncropped inside a square, so nothing jumps between media. */

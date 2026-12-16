@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
+import "../../assets/accordion.js";
 import criticalCss from "../../assets/critical.css?raw";
 import blockLiquid from "../../blocks/_product-accordion.liquid?raw";
 import featuredLiquid from "../../sections/featured-product.liquid?raw";
@@ -111,6 +112,17 @@ describe("every accordion in the theme", () => {
     expect(css(buyBoxLiquid)).toMatch(
       /product-accordion\)\s*\{\s*margin-block-start: var\(--control-pad-xs\)/,
     );
+  });
+});
+
+describe("the theme editor", () => {
+  test("selecting a product accordion block opens it, wrapper and all", () => {
+    document.body.innerHTML = `<div class="shopify-block"><div class="product-accordion">${row("Benefits")}</div></div>`;
+    const block = document.querySelector(".shopify-block");
+    block.dispatchEvent(
+      new CustomEvent("shopify:block:select", { bubbles: true }),
+    );
+    expect(document.querySelector("details").open).toBe(true);
   });
 });
 
