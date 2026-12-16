@@ -53,6 +53,7 @@
     "predictive_search": "Predictive search",
     "price": "Price",
     "product": "Product",
+    "product_accordion": "Accordion",
     "product_recommendations": "Product recommendations",
     "product_title": "Product title",
     "question": "Question",
@@ -142,6 +143,9 @@
   },
   "labels": {
     "accent": "Accent",
+    "accordion_open": "Open by default",
+    "accordion_text": "Text",
+    "accordion_title": "Title",
     "alignment": "Alignment",
     "answer": "Answer",
     "background": "Background",
@@ -344,6 +348,24 @@
       "plain": "Plain text",
       "yes": "Yes, with a tick",
       "no": "No, with a cross"
+    },
+    "accordion_icon": {
+      "none": "None",
+      "leaf": "Leaf",
+      "droplet": "Droplet",
+      "shield_check": "Shield",
+      "truck": "Delivery truck",
+      "heart": "Heart",
+      "star": "Star",
+      "clock": "Clock",
+      "globe": "Globe",
+      "box": "Box",
+      "check": "Check",
+      "info": "Info",
+      "flame": "Flame",
+      "gift": "Gift",
+      "sliders": "Sliders",
+      "book_open": "Book"
     }
   }
 }
