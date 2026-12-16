@@ -45,6 +45,15 @@
     display: none;
   }
 
+  /* Accordions in a row share their lines (each has its bottom rule), a little below the buttons. */
+  .buy-box__info > .shopify-block:has(.product-accordion) + .shopify-block:has(.product-accordion) {
+    margin-block-start: calc(-1 * var(--space-s));
+  }
+
+  .buy-box__info > .shopify-block:not(:has(.product-accordion)) + .shopify-block:has(.product-accordion) {
+    margin-block-start: var(--control-pad-xs);
+  }
+
   @media (min-width: 900px) {
     .buy-box {
       grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);

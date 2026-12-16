@@ -210,9 +210,16 @@
       "media": {
         "gallery": "Product media",
         "load_model": "Load 3D model: {{ alt }}",
+        "next": "Next media",
         "play_video": "Play video: {{ alt }}",
+        "previous": "Previous media",
         "show": "Show {{ alt }}, {{ index }} of {{ count }}",
-        "view_in_space": "View in your space"
+        "view_in_space": "View in your space",
+        "viewer_count": "{{ index }} / {{ count }}",
+        "viewer_images": "Product images",
+        "viewer_next": "Next image",
+        "viewer_previous": "Previous image",
+        "zoom": "View full screen"
       },
       "more_info": "More info",
       "no_rating": "No rating yet. The stars show once a review app adds a rating to this product.",

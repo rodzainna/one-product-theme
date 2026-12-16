@@ -1,0 +1,93 @@
+{% doc %}
+  One accordion in the buy box, such as Benefits, Ingredients or Shipping: a title with an icon
+  (built in, or the merchant's own image) and a rich text answer. It is the same accordion item
+  as the FAQ, so the look and motion match; the buy box's accordions open one at a time.
+
+  @example
+  {% content_for 'block', type: '_product-accordion', id: 'benefits' %}
+{% enddoc %}
+
+{%- liquid
+  assign title = block.settings.title
+  assign content = block.settings.content
+  assign group = 'ProductInfo-' | append: section.id
+  capture icon_html
+    if block.settings.custom_icon != blank
+      render 'image', image: block.settings.custom_icon, alt: '', sizes: '20px', width: 60, loading: 'lazy'
+    elsif block.settings.icon != 'none'
+      render 'icon', name: block.settings.icon
+    endif
+  endcapture
+-%}
+
+{%- if title != blank -%}
+  <div class="product-accordion" {{ block.shopify_attributes }}>
+    {% render 'accordion-item',
+      summary: title,
+      content: content,
+      group: group,
+      open: block.settings.open,
+      heading_level: 2,
+      icon_html: icon_html
+    %}
+  </div>
+{%- else -%}
+  <div data-block-empty hidden {{ block.shopify_attributes }}></div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:general.product_accordion",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:labels.accordion_title",
+      "default": "Benefits"
+    },
+    {
+      "type": "richtext",
+      "id": "content",
+      "label": "t:labels.accordion_text",
+      "default": "<p>A short description.</p>"
+    },
+    {
+      "type": "select",
+      "id": "icon",
+      "label": "t:labels.icon",
+      "options": [
+        { "value": "none", "label": "t:options.accordion_icon.none" },
+        { "value": "leaf", "label": "t:options.accordion_icon.leaf" },
+        { "value": "droplet", "label": "t:options.accordion_icon.droplet" },
+        { "value": "shield-check", "label": "t:options.accordion_icon.shield_check" },
+        { "value": "truck", "label": "t:options.accordion_icon.truck" },
+        { "value": "heart", "label": "t:options.accordion_icon.heart" },
+        { "value": "star", "label": "t:options.accordion_icon.star" },
+        { "value": "clock", "label": "t:options.accordion_icon.clock" },
+        { "value": "globe", "label": "t:options.accordion_icon.globe" },
+        { "value": "box", "label": "t:options.accordion_icon.box" },
+        { "value": "check", "label": "t:options.accordion_icon.check" },
+        { "value": "info", "label": "t:options.accordion_icon.info" },
+        { "value": "flame", "label": "t:options.accordion_icon.flame" },
+        { "value": "gift", "label": "t:options.accordion_icon.gift" },
+        { "value": "sliders", "label": "t:options.accordion_icon.sliders" },
+        { "value": "book-open", "label": "t:options.accordion_icon.book_open" }
+      ],
+      "default": "leaf"
+    },
+    {
+      "type": "image_picker",
+      "id": "custom_icon",
+      "label": "t:labels.custom_icon",
+      "info": "t:info.custom_icon"
+    },
+    {
+      "type": "checkbox",
+      "id": "open",
+      "label": "t:labels.accordion_open",
+      "default": false
+    }
+  ],
+  "presets": [{ "name": "t:general.product_accordion" }]
+}
+{% endschema %}

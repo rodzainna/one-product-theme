@@ -910,6 +910,15 @@ main
   }
 }
 
+/* A helper link beside a label, such as a size guide: small, regular weight, with its icon. */
+.link-button--quiet {
+  display: inline-flex;
+  gap: var(--space-2xs);
+  align-items: center;
+  font-size: var(--text-small);
+  font-weight: var(--weight-body);
+}
+
 /* A grid of cards: two columns on a phone, three from 600px, four from 900px. */
 .card-grid {
   display: grid;

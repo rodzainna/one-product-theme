@@ -10,24 +10,67 @@ const stylesheet =
   )?.[1] ?? "";
 
 const MEDIA = ["red", "blue", "video", "youtube"];
+const TYPE = {
+  red: "image",
+  blue: "image",
+  video: "video",
+  youtube: "external_video",
+};
+
+const controls = `<div class="gallery__controls" data-gallery-controls hidden>
+  <button type="button" class="icon-button gallery__control gallery__prev" aria-label="Previous media" data-gallery-prev></button>
+  <button type="button" class="icon-button gallery__control gallery__next" aria-label="Next media" data-gallery-next></button>
+  <button type="button" class="icon-button gallery__control gallery__zoom" aria-label="View full screen" data-gallery-zoom></button>
+</div>`;
+
+const viewer = (
+  slides = 2,
+) => `<dialog class="dialog dialog--viewer" id="Viewer"><div class="dialog__body">
+  <ul class="viewer__track">
+    ${["red", "blue", "green"]
+      .slice(0, slides)
+      .map(
+        (id) =>
+          `<li class="viewer__slide" data-media-id="${id}"><div class="image" style="width: 300px; height: 200px; background: ${id}"></div></li>`,
+      )
+      .join("")}
+  </ul>
+  <button type="button" class="gallery__control viewer__prev" aria-label="Previous image" data-viewer-prev></button>
+  <button type="button" class="gallery__control viewer__next" aria-label="Next image" data-viewer-next></button>
+  <p class="viewer__count" data-viewer-count="__index__ / ${slides}"></p>
+</div></dialog>`;
 
 // The gallery as Liquid renders it, starting on `current`, marking `variantMedia` as the variant's.
-const gallery = ({ current = "red", variantMedia = "red" } = {}) => `
+const gallery = ({
+  current = "red",
+  variantMedia = "red",
+  startFirst = false,
+  slides = 2,
+} = {}) => `
   <product-gallery class="gallery" id="Gallery" data-variant-media="${variantMedia}">
+    <div class="gallery__stage">
     <ul class="gallery__track" aria-label="Product media">
-      ${MEDIA.map((id) => {
-        const body =
-          id === "video"
-            ? `<video src="data:video/mp4,"></video>`
-            : id === "youtube"
-              ? `<iframe src="about:blank?youtube" title="YouTube"></iframe>`
-              : `<div class="image" style="aspect-ratio: 1; background: ${id}"></div>`;
-        return `<li class="gallery__item" data-media-id="${id}" ${id === current ? "data-current" : ""}>${body}</li>`;
-      }).join("")}
+      ${(startFirst
+        ? [current, ...MEDIA.filter((id) => id !== current)]
+        : MEDIA
+      )
+        .map((id) => {
+          const body =
+            id === "video"
+              ? `<video src="data:video/mp4,"></video>`
+              : id === "youtube"
+                ? `<iframe src="about:blank?youtube" title="YouTube"></iframe>`
+                : `<div class="image" style="aspect-ratio: 1; background: ${id}"></div>`;
+          return `<li class="gallery__item" data-media-id="${id}" data-media-type="${TYPE[id]}" data-order="${MEDIA.indexOf(id)}" ${id === current ? "data-current" : ""}>${body}</li>`;
+        })
+        .join("")}
     </ul>
+    ${controls}
+    </div>
     <ul class="gallery__thumbs">
       ${MEDIA.map((id) => `<li><button type="button" class="gallery__thumb" data-media-id="${id}" aria-label="Show ${id}" aria-current="${id === current}"></button></li>`).join("")}
     </ul>
+    ${viewer(slides)}
   </product-gallery>
 `;
 
@@ -40,6 +83,8 @@ const render = (options) => {
         --color-control-border: rgb(120, 120, 120); --focus-ring: 2px solid blue; --focus-offset: 2px; }
       * { box-sizing: border-box; }
       body { margin: 0; }
+      dialog.dialog--viewer { width: 400px; height: 300px; margin: auto; padding: 0; }
+      .icon-button { width: 32px; height: 32px; padding: 0; }
       ${stylesheet}
     </style>
     <div class="shopify-section">${gallery(options)}<div id="Picker"></div></div>
@@ -80,13 +125,59 @@ afterEach(async () => {
 describe("product-gallery on desktop", () => {
   const desktop = () => page.viewport(1200, 800);
 
-  test("shows only the current media", async () => {
+  test("only the current media can be reached, and the row sits on it", async () => {
+    await desktop();
+    render({ current: "blue" });
+    const items = [...document.querySelectorAll(".gallery__item")];
+    expect(
+      items.filter((item) => !item.inert).map((item) => item.dataset.mediaId),
+    ).toEqual(["blue"]);
+    const track = document.querySelector(".gallery__track");
+    const blue = document.querySelector('[data-media-id="blue"]');
+    expect(
+      Math.abs(
+        blue.getBoundingClientRect().left - track.getBoundingClientRect().left,
+      ),
+    ).toBeLessThan(2);
+  });
+
+  test("another media slides in: the row scrolls to it instead of swapping", async () => {
     await desktop();
     render();
-    const shown = [...document.querySelectorAll(".gallery__item")].filter(
-      (item) => getComputedStyle(item).display !== "none",
-    );
-    expect(shown.map((item) => item.dataset.mediaId)).toEqual(["red"]);
+    const track = document.querySelector(".gallery__track");
+    expect(track.scrollLeft).toBe(0);
+    document.getElementById("Gallery").show("blue");
+    await expect.poll(() => track.scrollLeft).toBeGreaterThan(0);
+    const blue = document.querySelector('[data-media-id="blue"]');
+    await expect
+      .poll(() =>
+        Math.abs(
+          blue.getBoundingClientRect().left -
+            track.getBoundingClientRect().left,
+        ),
+      )
+      .toBeLessThan(2);
+    expect(blue.inert).toBe(false);
+    expect(document.querySelector('[data-media-id="red"]').inert).toBe(true);
+  });
+
+  test("the media sit in the thumbnails' order even when the starting media is first in the markup", async () => {
+    await desktop();
+    render({ current: "video", startFirst: true });
+    const left = (id) =>
+      document.querySelector(`[data-media-id="${id}"]`).getBoundingClientRect()
+        .left;
+    expect(left("red")).toBeLessThan(left("blue"));
+    expect(left("blue")).toBeLessThan(left("video"));
+    expect(left("video")).toBeLessThan(left("youtube"));
+    // The row opens on the starting media, not the first in order.
+    const track = document.querySelector(".gallery__track");
+    expect(
+      Math.abs(left("video") - track.getBoundingClientRect().left),
+    ).toBeLessThan(2);
+    // Next goes by that order: from the video to the YouTube media.
+    document.querySelector("[data-gallery-next]").click();
+    expect(current()).toBe("youtube");
   });
 
   test("a thumbnail makes its media current and marks itself", async () => {
@@ -246,7 +337,225 @@ describe("product-gallery players", () => {
   });
 });
 
+describe("the gallery markup", () => {
+  test("renders one set of buttons on the starting media, and the viewer with the page's images", () => {
+    expect(galleryLiquid).toMatch(/data-gallery-controls/);
+    expect(galleryLiquid).toMatch(/gallery__control gallery__prev/);
+    expect(galleryLiquid).toMatch(/gallery__control gallery__next/);
+    expect(galleryLiquid).toMatch(/gallery__control gallery__zoom/);
+    expect(galleryLiquid).toMatch(/class: 'dialog--viewer'/);
+    // Two classes, so icon-button's own position, border and background can't win by load order.
+    expect(stylesheet).toMatch(/\.icon-button\.gallery__control\s*\{/);
+    // Only images go to the viewer; video and models keep their own players.
+    expect(galleryLiquid).toMatch(/where: 'media_type', 'image'/);
+    expect(galleryLiquid).toMatch(
+      /data-media-type="\{\{ media\.media_type \}\}"/,
+    );
+  });
+});
+
+describe("product-gallery on a right-to-left page", () => {
+  test("slides to the media that was asked for", async () => {
+    await page.viewport(1200, 800);
+    document.documentElement.dir = "rtl";
+    render();
+    document.getElementById("Gallery").show("blue");
+    const track = document.querySelector(".gallery__track");
+    const blue = document.querySelector('[data-media-id="blue"]');
+    await expect
+      .poll(() =>
+        Math.abs(
+          blue.getBoundingClientRect().left -
+            track.getBoundingClientRect().left,
+        ),
+      )
+      .toBeLessThan(2);
+    document.documentElement.dir = "ltr";
+  });
+});
+
+describe("product-gallery buttons", () => {
+  const desktop = () => page.viewport(1200, 800);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const disabled = (name) =>
+    document
+      .querySelector(`[data-gallery-${name}]`)
+      .getAttribute("aria-disabled");
+
+  test("are shown once the script has run, and stay on the stage on desktop", async () => {
+    await desktop();
+    render({ current: "blue" });
+    const box = document.querySelector("[data-gallery-controls]");
+    expect(box.hidden).toBe(false);
+    expect(box.parentElement.classList.contains("gallery__stage")).toBe(true);
+    document.getElementById("Gallery").show("red");
+    expect(box.parentElement.classList.contains("gallery__stage")).toBe(true);
+  });
+
+  test("ride on the current media on phones, where the media is only part of the row", async () => {
+    await page.viewport(390, 800);
+    render({ current: "blue" });
+    const box = document.querySelector("[data-gallery-controls]");
+    expect(box.parentElement.dataset.mediaId).toBe("blue");
+    document.getElementById("Gallery").show("red");
+    expect(box.parentElement.dataset.mediaId).toBe("red");
+  });
+
+  test("Next and Previous follow the thumbnail order and the thumbnails follow them", async () => {
+    await desktop();
+    render();
+    await userEvent.click(page.getByRole("button", { name: "Next media" }));
+    expect(current()).toBe("blue");
+    expect(currentThumb()).toBe("blue");
+    await userEvent.click(page.getByRole("button", { name: "Previous media" }));
+    expect(current()).toBe("red");
+  });
+
+  test("the first media has no Previous and the last no Next, but they stay on the page", async () => {
+    await desktop();
+    render();
+    expect(disabled("prev")).toBe("true");
+    expect(disabled("next")).toBe("false");
+    document.getElementById("Gallery").show("youtube");
+    expect(disabled("prev")).toBe("false");
+    expect(disabled("next")).toBe("true");
+    document.querySelector("[data-gallery-next]").click();
+    expect(current()).toBe("youtube");
+  });
+
+  test("a button keeps keyboard focus when the buttons move to the next media", async () => {
+    await desktop();
+    render();
+    const next = document.querySelector("[data-gallery-next]");
+    next.focus();
+    next.click();
+    expect(current()).toBe("blue");
+    expect(document.activeElement).toBe(next);
+  });
+
+  test("the magnify button shows for an image only", async () => {
+    await desktop();
+    render();
+    const zoom = document.querySelector("[data-gallery-zoom]");
+    expect(zoom.hidden).toBe(false);
+    document.getElementById("Gallery").show("video");
+    expect(zoom.hidden).toBe(true);
+    document.getElementById("Gallery").show("blue");
+    expect(zoom.hidden).toBe(false);
+  });
+
+  test("on phones they step through the row in the order it shows", async () => {
+    await page.viewport(390, 800);
+    render({ current: "blue" });
+    await expect.poll(current).toBe("blue");
+    // The row starts with the current media, so Next goes to the one after it in the row.
+    const order = [...document.querySelectorAll(".gallery__item")].map(
+      (item) => item.dataset.mediaId,
+    );
+    document.querySelector("[data-gallery-next]").click();
+    await expect.poll(current).toBe(order[order.indexOf("blue") + 1]);
+  });
+
+  test("work out their ends again when the layout changes", async () => {
+    await desktop();
+    render();
+    const prev = document.querySelector("[data-gallery-prev]");
+    prev.setAttribute("aria-disabled", "false");
+    await page.viewport(1000, 800);
+    await expect.poll(() => prev.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  test("a gallery without them (one media, no script output) still works", async () => {
+    await desktop();
+    render();
+    document.querySelector("[data-gallery-controls]").remove();
+    document.getElementById("Gallery").show("blue");
+    expect(current()).toBe("blue");
+    await wait(10);
+  });
+});
+
+describe("product-gallery full screen viewer", () => {
+  const viewerEl = () => document.getElementById("Viewer");
+  const count = () => document.querySelector("[data-viewer-count]").textContent;
+
+  test("the magnify button opens it on the current image", async () => {
+    await page.viewport(1200, 800);
+    render({ current: "blue" });
+    document.querySelector("[data-gallery-zoom]").click();
+    expect(viewerEl().open).toBe(true);
+    await expect.poll(count).toBe("2 / 2");
+    viewerEl().close();
+  });
+
+  test("its buttons and the arrow keys move between images and update the count", async () => {
+    await page.viewport(1200, 800);
+    render();
+    document.querySelector("[data-gallery-zoom]").click();
+    await expect.poll(count).toBe("1 / 2");
+    expect(
+      document
+        .querySelector("[data-viewer-prev]")
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    document.querySelector("[data-viewer-next]").click();
+    await expect.poll(count).toBe("2 / 2");
+    expect(
+      document
+        .querySelector("[data-viewer-next]")
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    viewerEl().dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+    );
+    await expect.poll(count).toBe("1 / 2");
+    viewerEl().dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    await expect.poll(count).toBe("2 / 2");
+    viewerEl().close();
+  });
+
+  test("quick presses of Next keep moving instead of repeating the same step", async () => {
+    await page.viewport(1200, 800);
+    render({ slides: 3 });
+    document.querySelector("[data-gallery-zoom]").click();
+    await expect.poll(count).toBe("1 / 3");
+    const next = document.querySelector("[data-viewer-next]");
+    next.click();
+    next.click();
+    await expect.poll(count).toBe("3 / 3");
+    viewerEl().close();
+  });
+
+  test("closing it brings the gallery to the image last viewed", async () => {
+    await page.viewport(1200, 800);
+    render();
+    document.querySelector("[data-gallery-zoom]").click();
+    await expect.poll(count).toBe("1 / 2");
+    document.querySelector("[data-viewer-next]").click();
+    await expect.poll(count).toBe("2 / 2");
+    viewerEl().close();
+    await expect.poll(current).toBe("blue");
+    expect(currentThumb()).toBe("blue");
+  });
+});
+
 describe("product-gallery thumbnails", () => {
+  test("the button clips the image to its own curve, so the corners are concentric", () => {
+    render();
+    const thumb = document.querySelector(".gallery__thumb");
+    thumb.innerHTML = '<img alt="" width="64" height="64" />';
+    const style = getComputedStyle(thumb);
+    expect(style.overflow).toBe("hidden");
+    expect(style.borderTopLeftRadius).toBe("6px");
+    expect(style.borderTopWidth).toBe("2px");
+    // A radius of its own would be too tight inside the border and leave a sliver at each corner.
+    expect(getComputedStyle(thumb.querySelector("img")).borderRadius).toBe(
+      "0px",
+    );
+  });
+
   test("the row scrolls, not the page, to bring the current thumbnail into view", async () => {
     await page.viewport(1200, 800);
     document.documentElement.style.height = "3000px";

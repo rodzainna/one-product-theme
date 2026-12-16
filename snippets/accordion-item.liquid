@@ -9,6 +9,7 @@
   @param {string} [group] - Items with the same group open one at a time
   @param {boolean} [open] - Starts open
   @param {number} [heading_level] - 2 to 6, default 3
+  @param {string} [icon_html] - An icon or image shown before the title, already rendered
   @param {string} [shopify_attributes] - The block's editor attributes
 
   @example
@@ -33,6 +34,9 @@
   {{ shopify_attributes }}
 >
   <summary class="accordion__trigger">
+    {%- if icon_html != blank -%}
+      <span class="accordion__lead">{{ icon_html }}</span>
+    {%- endif -%}
     <{{ heading_tag }} class="accordion__heading">{{ summary | escape }}</{{ heading_tag }}>
     <span class="accordion__icon">{% render 'icon', name: 'chevron-down', size: 'sm' %}</span>
   </summary>
@@ -72,6 +76,7 @@
     }
   }
   .accordion__heading {
+    flex: 1;
     min-width: 0;
     margin: 0;
     font-family: var(--font-body);
@@ -79,6 +84,21 @@
     font-weight: var(--weight-ui);
     line-height: inherit;
     text-wrap: wrap;
+  }
+  /* An optional icon before the title; it follows the row's colour, like the chevron. */
+  /* The row's gap is 16px; the negative margin brings the icon to 8px from its title. */
+  .accordion__lead {
+    display: inline-flex;
+    flex: none;
+    margin-inline-end: calc(-1 * var(--control-pad-xs));
+  }
+  .accordion__lead .image {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .accordion__lead .image > img {
+    height: 100%;
+    object-fit: contain;
   }
   .accordion__icon {
     flex: none;

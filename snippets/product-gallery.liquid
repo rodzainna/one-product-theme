@@ -1,7 +1,9 @@
 {% doc %}
   Renders a product's media: on desktop the current media with a row of thumbnails, on
   phones a swipe row. Starts on the selected variant's media and jumps to it when another
-  variant is picked (assets/product-gallery.js). A product without media shows a placeholder image.
+  variant is picked (assets/product-gallery.js). Round buttons on the media step to the previous
+  or next one and, for an image, open a full screen viewer of the product's images.
+  A product without media shows a placeholder image.
 
   @param {product} product - The product
   @param {string} id - Unique on the page, so the script can find this gallery in a re-rendered section
@@ -16,6 +18,11 @@
   assign variant_media = product.selected_or_first_available_variant.featured_media
   assign current = variant_media | default: product.featured_media
   assign count = product.media.size
+  assign images = product.media | where: 'media_type', 'image'
+  assign previous_label = 'products.product.media.previous' | t
+  assign next_label = 'products.product.media.next' | t
+  assign zoom_label = 'products.product.media.zoom' | t
+  assign viewer_id = id | append: '-viewer'
 -%}
 
 {%- if count > 0 -%}
@@ -25,48 +32,80 @@
     id="{{ id }}"
     data-variant-media="{{ variant_media.id }}"
   >
-    <ul class="gallery__track" aria-label="{{ 'products.product.media.gallery' | t }}">
-      {%- comment -%} The starting media goes first, so phones show it and it loads first; thumbnails keep the admin order. {%- endcomment -%}
-      {%- for pass in (1..2) -%}
-        {%- for media in product.media -%}
-          {%- liquid
-            assign is_current = false
-            if media.id == current.id
-              assign is_current = true
-            endif
-            assign render_now = is_current
-            assign preload_media = false
-            if is_current and preload
-              assign preload_media = true
-            endif
-            if pass == 2
-              assign render_now = true
-              if is_current
-                assign render_now = false
+    <div class="gallery__stage">
+      <ul class="gallery__track" aria-label="{{ 'products.product.media.gallery' | t }}">
+        {%- comment -%} The starting media goes first, so phones show it and it loads first; thumbnails keep the admin order. {%- endcomment -%}
+        {%- for pass in (1..2) -%}
+          {%- for media in product.media -%}
+            {%- liquid
+              assign is_current = false
+              if media.id == current.id
+                assign is_current = true
               endif
-            endif
-            unless render_now
-              continue
-            endunless
-          -%}
-          <li
-            class="gallery__item"
-            data-media-id="{{ media.id }}"
-            {% if is_current %}
-              data-current
-            {% endif %}
-          >
-            {% render 'product-media',
-              media: media,
-              sizes: '(min-width: 900px) 52vw, 88vw',
-              square: square,
-              preload: preload_media,
-              product_title: product.title
-            %}
-          </li>
+              assign render_now = is_current
+              assign preload_media = false
+              if is_current and preload
+                assign preload_media = true
+              endif
+              if pass == 2
+                assign render_now = true
+                if is_current
+                  assign render_now = false
+                endif
+              endif
+              unless render_now
+                continue
+              endunless
+            -%}
+            <li
+              class="gallery__item"
+              data-media-id="{{ media.id }}"
+              data-media-type="{{ media.media_type }}"
+              data-order="{{ forloop.index0 }}"
+              {% if is_current %}
+                data-current
+              {% endif %}
+            >
+              {% render 'product-media',
+                media: media,
+                sizes: '(min-width: 900px) 52vw, 88vw',
+                square: square,
+                preload: preload_media,
+                product_title: product.title
+              %}
+            </li>
+          {%- endfor -%}
         {%- endfor -%}
-      {%- endfor -%}
-    </ul>
+      </ul>
+      {%- comment -%} One set of buttons: on desktop it stays on the stage, on phones assets/product-gallery.js moves it onto the current media. {%- endcomment -%}
+      <div class="gallery__controls" data-gallery-controls hidden>
+        {%- if count > 1 -%}
+          {% render 'icon-button',
+            icon: 'chevron-left',
+            size: 'sm',
+            class: 'gallery__control gallery__prev',
+            label: previous_label,
+            attributes: 'data-gallery-prev'
+          %}
+          {% render 'icon-button',
+            icon: 'chevron-right',
+            size: 'sm',
+            class: 'gallery__control gallery__next',
+            label: next_label,
+            attributes: 'data-gallery-next'
+          %}
+        {%- endif -%}
+        {%- if images.size > 0 -%}
+          {% render 'icon-button',
+            icon: 'zoom-in',
+            size: 'sm',
+            class: 'gallery__control gallery__zoom',
+            label: zoom_label,
+            attributes: 'data-gallery-zoom aria-haspopup="dialog"'
+          %}
+        {%- endif -%}
+      </div>
+    </div>
 
     {%- if count > 1 -%}
       <ul class="gallery__thumbs">
@@ -104,6 +143,55 @@
           </li>
         {%- endfor -%}
       </ul>
+    {%- endif -%}
+
+    {%- if images.size > 0 -%}
+      {%- liquid
+        assign viewer_previous = 'products.product.media.viewer_previous' | t
+        assign viewer_next = 'products.product.media.viewer_next' | t
+        assign viewer_images = 'products.product.media.viewer_images' | t
+        assign count_template = 'products.product.media.viewer_count' | t: index: '__index__', count: images.size
+      -%}
+      {%- capture viewer_html -%}
+        <ul
+          class="viewer__track"
+          aria-label="{{ viewer_images | escape }}"
+          {% if images.size > 1 %}
+            tabindex="0"
+          {% endif %}
+        >
+          {%- for media in images -%}
+            {%- assign slide_alt = media.alt | default: product.title -%}
+            <li class="viewer__slide" data-media-id="{{ media.id }}">
+              {% render 'image',
+                image: media,
+                sizes: '100vw',
+                width: 3840,
+                loading: 'lazy',
+                alt: slide_alt
+              %}
+            </li>
+          {%- endfor -%}
+        </ul>
+        {%- if images.size > 1 -%}
+          {% render 'icon-button',
+            icon: 'chevron-left',
+            size: 'sm',
+            class: 'gallery__control viewer__prev',
+            label: viewer_previous,
+            attributes: 'data-viewer-prev'
+          %}
+          {% render 'icon-button',
+            icon: 'chevron-right',
+            size: 'sm',
+            class: 'gallery__control viewer__next',
+            label: viewer_next,
+            attributes: 'data-viewer-next'
+          %}
+          <p class="viewer__count" aria-live="polite" data-viewer-count="{{ count_template | escape }}"></p>
+        {%- endif -%}
+      {%- endcapture -%}
+      {% render 'dialog', id: viewer_id, title: product.title, class: 'dialog--viewer', content: viewer_html %}
     {%- endif -%}
 
     {%- assign models = product.media | where: 'media_type', 'model' -%}
@@ -148,8 +236,145 @@
     list-style: none;
   }
 
-  .gallery__item > * {
+  .gallery__stage,
+  .gallery__item {
+    position: relative;
+  }
+
+  .gallery__item > :not(.gallery__controls) {
     border-radius: var(--radius-card);
+  }
+
+  /* The buttons float over the current media; the layer lets clicks through except on the buttons. */
+  .gallery__controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .gallery__controls[hidden] {
+    display: none;
+  }
+
+  /* Two classes, so these win over icon-button's own rules whichever stylesheet loads last. */
+  .icon-button.gallery__control {
+    position: absolute;
+    border: 1px solid var(--color-border);
+    background: var(--color-background);
+    color: var(--color-foreground);
+    pointer-events: auto;
+  }
+
+  .gallery__prev,
+  .gallery__next {
+    inset-block-start: 50%;
+    translate: 0 -50%;
+  }
+
+  .gallery__prev {
+    inset-inline-start: var(--space-xs);
+  }
+
+  .gallery__next {
+    inset-inline-end: var(--space-xs);
+  }
+
+  .gallery__zoom {
+    inset-block-start: var(--space-xs);
+    inset-inline-end: var(--space-xs);
+  }
+
+  /* The arrows point the way the media moves, also right to left. */
+  :is(.gallery__prev, .gallery__next, .viewer__prev, .viewer__next) .icon:dir(rtl) {
+    scale: -1 1;
+  }
+
+  .gallery__control[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* The full screen viewer: one image at a time in a swipe row, with the same buttons. */
+  /* Two classes, so it wins over .dialog whichever stylesheet loads last. */
+  .dialog.dialog--viewer {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .dialog--viewer .dialog__body {
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .viewer__track {
+    display: flex;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    list-style: none;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .viewer__track:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: calc(-1 * var(--focus-offset));
+  }
+
+  .viewer__slide {
+    display: grid;
+    flex: 0 0 100%;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-width: 0;
+    padding: var(--space-m);
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  /* The image fills the slide and fits inside it whole, whatever its shape. */
+  .viewer__slide .image {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .viewer__slide .image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .viewer__prev,
+  .viewer__next {
+    inset-block-start: 50%;
+    translate: 0 -50%;
+  }
+
+  .viewer__prev {
+    inset-inline-start: var(--space-s);
+  }
+
+  .viewer__next {
+    inset-inline-end: var(--space-s);
+  }
+
+  .viewer__count {
+    position: absolute;
+    inset-block-end: var(--space-s);
+    inset-inline-start: 50%;
+    margin: 0;
+    padding: var(--space-2xs) var(--space-xs);
+    translate: -50% 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-background);
+    font-size: var(--text-small);
   }
 
   /* One row that scrolls; the padding leaves room for the focus ring. */
@@ -174,14 +399,15 @@
     border-radius: var(--radius-sm);
     background: none;
     cursor: pointer;
+    overflow: hidden;
     transition: border-color var(--duration) var(--ease);
   }
 
+  /* The button clips the image to the curve inside its border, so the corners stay concentric. */
   .gallery__thumb img {
     display: block;
     width: var(--thumb-size);
     height: var(--thumb-size);
-    border-radius: var(--radius-sm);
     object-fit: cover;
   }
 
@@ -251,8 +477,17 @@
       --thumb-row: 0px;
     }
 
-    .gallery__item:not([data-current]) {
-      display: none;
+    /* One media in view; the same row as on phones, so the media slides when another is chosen. */
+    .gallery__track {
+      display: flex;
+      overflow-x: hidden;
+      scroll-snap-type: x mandatory;
+    }
+
+    .gallery__item {
+      flex: 0 0 100%;
+      min-width: 0;
+      scroll-snap-align: start;
     }
 
     /* Original keeps each media uncropped inside a square, so nothing jumps between media. */

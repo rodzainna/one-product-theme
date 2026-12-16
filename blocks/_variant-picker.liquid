@@ -29,9 +29,10 @@
   endif
   if size_guide_shown
     capture size_guide_html
-      echo '<button type="button" class="link-button" aria-haspopup="dialog" data-dialog-open="'
+      echo '<button type="button" class="link-button link-button--quiet" aria-haspopup="dialog" data-dialog-open="'
       echo size_guide_id
       echo '">'
+      render 'icon', name: 'book-open', size: 'sm'
       echo size_guide_heading | escape
       echo '</button>'
     endcapture
