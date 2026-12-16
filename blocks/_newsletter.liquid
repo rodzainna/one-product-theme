@@ -42,10 +42,10 @@
   {% form 'customer', id: form_id, class: 'newsletter__form', aria-label: form_name %}
     <input type="hidden" name="contact[tags]" value="newsletter">
     {%- if form.posted_successfully? -%}
-      {% render 'message', type: 'success', text: success_text, focus: true %}
+      {% render 'message', type: 'success', text: success_text, focus: true, size: 'small' %}
     {%- else -%}
       {%- if form.errors -%}
-        {% render 'message', type: 'error', errors: form.errors, id_prefix: form_id %}
+        {% render 'message', type: 'error', errors: form.errors, id_prefix: form_id, size: 'small' %}
       {%- endif -%}
       <div class="newsletter__row">
         {% render 'input',

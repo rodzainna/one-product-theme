@@ -7,13 +7,21 @@
   @param {object} [errors] - form.errors; each error is listed, linking to its field
   @param {string} [id_prefix] - Field ids are id_prefix-field, e.g. 'ContactForm' for #ContactForm-email
   @param {boolean} [focus] - Moves focus to the message on load, for success after a page reload
+  @param {string} [size] - small, for tight spots such as the footer sign-up, or blank for the default
 
   @example
   {% render 'message', type: 'error', errors: form.errors, id_prefix: 'ContactForm' %}
 {% enddoc %}
 
+{%- liquid
+  assign icon_size = null
+  if size == 'small'
+    assign icon_size = 'sm'
+  endif
+-%}
+
 <div
-  class="message message--{{ type }}"
+  class="message message--{{ type }}{% if size == 'small' %} message--small{% endif %}"
   {% if type == 'error' %}
     role="alert"
   {% else %}
@@ -25,9 +33,9 @@
 >
   <span class="message__badge">
     {%- if type == 'error' -%}
-      {%- render 'icon', name: 'alert' -%}
+      {%- render 'icon', name: 'alert', size: icon_size -%}
     {%- else -%}
-      {%- render 'icon', name: 'check' -%}
+      {%- render 'icon', name: 'check', size: icon_size -%}
     {%- endif -%}
   </span>
   <div class="message__body">
@@ -110,5 +118,20 @@
 
   .message__body > * + * {
     margin-block-start: var(--field-gap);
+  }
+
+  .message--small {
+    gap: var(--control-pad-xs);
+    padding: var(--control-pad-xs);
+    font-size: var(--text-small);
+  }
+
+  .message--small .message__badge {
+    inline-size: var(--target-min);
+    block-size: var(--target-min);
+  }
+
+  .message--small .message__body {
+    min-block-size: var(--target-min);
   }
 {% endstylesheet %}
