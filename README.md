@@ -12,7 +12,7 @@ An industry-agnostic Shopify theme for stores that sell one product. Every headi
 </p>
 
 <p>
-  <img src="docs/screenshots/product-phone.webp" width="24%" alt="Product page on a phone: bag photo gallery, title, price A$22.00 with a unit price per 100g, and size pills">
+  <img src="docs/screenshots/product-phone.webp" width="24%" alt="Product page on a phone: bag photo gallery with arrow and zoom buttons, title, price A$22.00 with a unit price per 100g, and size pills">
   <img src="docs/screenshots/cart-drawer-phone.webp" width="24%" alt="Cart drawer on a phone with one bag, quantity buttons, subtotal and a Check out button">
   <img src="docs/screenshots/reviews-phone.webp" width="24%" alt="Review wall on a phone: a five-star review card with a quote, reviewer name and a photo">
   <img src="docs/screenshots/menu-phone.webp" width="24%" alt="Phone menu drawer with six links and a country selector at the bottom">
@@ -51,19 +51,27 @@ They are Shopify development stores, so each storefront is password protected: e
 
 Home pages on a desktop and a phone: HBee Lipbalm, then TrackMe Tags.
 
+<p>
+  <img src="docs/screenshots/product-desktop.webp" width="32.3%" alt="Kalayo Beans product page on a desktop: bag photo with arrow buttons and a zoom button, six thumbnails, size pills, a grind select, Add to cart and Shop Pay buttons, and accordions for tasting notes, origin and roast, brewing and shipping">
+  <img src="docs/screenshots/hbee-product-desktop.webp" width="32.3%" alt="HBee Lipbalm product page on a desktop: lip balm drawing with arrow buttons and a zoom button, seven thumbnails, flavor pills, Add to cart and Buy it now buttons, and accordions for benefits, ingredients, directions and warnings, and shipping">
+  <img src="docs/screenshots/trackme-product-desktop.webp" width="32.3%" alt="TrackMe Tags product page on a desktop: tag drawing with arrow buttons and a zoom button, eight thumbnails, color swatches, Add to cart and Buy it now buttons, and accordions for what is in the box, battery, range and water, and shipping">
+</p>
+
+Product pages on a desktop, with the gallery buttons and the accordion blocks: Kalayo Beans, HBee Lipbalm, then TrackMe Tags.
+
 The two videos show Kalayo Beans.
 
-**Phone** (32 seconds): scrolling through the home page, the product gallery and size picker, the cart drawer, and switching the country to Japan to see prices in yen.
+**Phone** (33 seconds): scrolling through the home page, the product gallery with its arrow buttons and full screen view, the size picker, the accordions, the cart drawer, and switching the country to Japan to see prices in yen.
 
-https://github.com/user-attachments/assets/41a4c978-ace6-4bd3-9942-1907d9ebf6f9
+https://github.com/user-attachments/assets/75c228d4-2fae-443a-bc45-7afd2d75d43f
 
-**Desktop** (24 seconds): the home page moving one section at a time, with the section dots, choosing a size and grind, the cart drawer, and switching the country to Singapore.
+**Desktop** (32 seconds): the home page moving one section at a time, with the section dots, the gallery arrows and full screen view, choosing a size and grind, the accordions, the cart drawer, and switching the country to Singapore.
 
-https://github.com/user-attachments/assets/db9b41b0-6a17-4879-9480-584ddfc9e8bd
+https://github.com/user-attachments/assets/bbe1d932-a54a-4311-b4c6-2e07bb830262
 
 ## Features
 
-- **Product page:** variant picker (pills, dropdown or swatches), price states with compare-at and unit price, tax line, selling plans, pickup availability, a gallery with images, video, YouTube, Vimeo and 3D, a sticky add-to-cart bar, and related or complementary products.
+- **Product page:** variant picker (pills, dropdown or swatches), price states with compare-at and unit price, tax line, selling plans, pickup availability, a gallery with images, video, YouTube, Vimeo and 3D, arrow buttons and a full screen viewer, accordion blocks for details such as ingredients or shipping, a sticky add-to-cart bar, and related or complementary products.
 - **Cart:** a cart drawer and a cart page, both updated through the Cart AJAX API. With the cart drawer, adding an item is announced to screen readers.
 - **Home and story sections:** hero (image or video), featured product, feature list, link tiles, image with text, FAQ, testimonials, review wall, comparison table, contact form and custom Liquid.
 - **Standard pages:** collection with filters and sort, collection list, search with predictive results, blog and article with comments, policy pages, 404, password page and a gift card page with a QR code.
