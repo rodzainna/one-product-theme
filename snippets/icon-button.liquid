@@ -9,6 +9,7 @@
   @param {string} [size] - sm, or blank for the default
   @param {boolean} [disabled] - Buttons only; links can't be disabled
   @param {number} [badge] - Visible count, hidden at 0 and capped at 99+; include the count in the label too
+  @param {string} [class] - Extra class on the button
   @param {string} [attributes] - Extra HTML attributes
 
   @example
@@ -19,6 +20,9 @@
   assign classes = 'icon-button'
   if size == 'sm'
     assign classes = classes | append: ' icon-button--sm'
+  endif
+  if class != blank
+    assign classes = classes | append: ' ' | append: class
   endif
   assign badge_text = ''
   assign badge = badge | plus: 0

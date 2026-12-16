@@ -3,7 +3,11 @@
  * phones. When another variant is picked (Shopify's standard `shopify:product:select`),
  * it jumps to the media the re-rendered section marks as the variant's. Media that leaves
  * view is paused. 3D models get Shopify's AR button through Shopify's XR feature.
+ * Previous and next buttons float over the current media, with a magnify button for an image
+ * that opens a full screen viewer; closing it brings the gallery to the image last viewed.
  */
+import { openDialog } from "dialog";
+
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 // Videos and models that are playing stop when they're no longer the one in view.
@@ -26,6 +30,11 @@ export class ProductGallery extends HTMLElement {
   #track;
   #observer;
   #resize;
+  #controls;
+  #viewer;
+  #viewerTrack;
+  #viewerObserver;
+  #viewerCurrent = null;
 
   connectedCallback() {
     this.#section = this.closest(".shopify-section") ?? document;
@@ -44,14 +53,24 @@ export class ProductGallery extends HTMLElement {
     this.#resize = new ResizeObserver(() => {
       if (this.#scrolls) this.#track.tabIndex = 0;
       else this.#track.removeAttribute("tabindex");
+      // The buttons' order and ends depend on whether the row scrolls.
+      this.#sync(this.items.find((item) => item.hasAttribute("data-current")));
     });
     this.#resize.observe(this.#track);
+
+    this.#controls = this.querySelector("[data-gallery-controls]");
+    if (this.#controls) this.#controls.hidden = false;
+    this.#setUpViewer();
+    this.#sync(this.items.find((item) => item.hasAttribute("data-current")));
 
     this.#setUpModels();
   }
 
   disconnectedCallback() {
     this.removeEventListener("click", this.#onClick);
+    this.#viewer?.removeEventListener("close", this.#onViewerClose);
+    this.#viewer?.removeEventListener("keydown", this.#onViewerKey);
+    this.#viewerObserver?.disconnect();
     this.#section.removeEventListener("shopify:product:select", this.#onSelect);
     this.#observer.disconnect();
     this.#resize.disconnect();
@@ -66,6 +85,18 @@ export class ProductGallery extends HTMLElement {
   }
 
   #onClick = (event) => {
+    const control = event.target.closest(
+      "[data-gallery-prev], [data-gallery-next], [data-gallery-zoom], [data-viewer-prev], [data-viewer-next]",
+    );
+    if (control) {
+      if (control.getAttribute("aria-disabled") === "true") return;
+      const { dataset } = control;
+      if ("galleryPrev" in dataset) this.#step(-1);
+      else if ("galleryNext" in dataset) this.#step(1);
+      else if ("galleryZoom" in dataset) this.#openViewer();
+      else this.#stepViewer("viewerPrev" in dataset ? -1 : 1);
+      return;
+    }
     const poster = event.target.closest(".product-media__poster");
     if (poster) return this.#loadPlayer(poster);
     const thumb = event.target.closest(".gallery__thumb");
@@ -142,6 +173,134 @@ export class ProductGallery extends HTMLElement {
     });
   }
 
+  // The ids in the order the shopper moves through them: the thumbnails', or the phone row's.
+  get #order() {
+    const thumbs = [...this.querySelectorAll(".gallery__thumb")];
+    const ids = (this.#scrolls || !thumbs.length ? this.items : thumbs).map(
+      (element) => element.dataset.mediaId,
+    );
+    return ids;
+  }
+
+  #step(by) {
+    const ids = this.#order;
+    const current = this.items.find((item) =>
+      item.hasAttribute("data-current"),
+    );
+    const next = ids[ids.indexOf(current?.dataset.mediaId) + by];
+    if (next) this.show(next);
+  }
+
+  // One set of buttons rides on the current media; keyboard focus stays on the button used.
+  #sync(current) {
+    const controls = this.#controls;
+    if (!controls || !current) return;
+    if (controls.parentElement !== current) {
+      const focused = controls.contains(document.activeElement)
+        ? document.activeElement
+        : null;
+      current.append(controls);
+      focused?.focus({ preventScroll: true });
+    }
+    const ids = this.#order;
+    const index = ids.indexOf(current.dataset.mediaId);
+    const prev = controls.querySelector("[data-gallery-prev]");
+    const next = controls.querySelector("[data-gallery-next]");
+    prev?.setAttribute("aria-disabled", String(index <= 0));
+    next?.setAttribute("aria-disabled", String(index >= ids.length - 1));
+    const zoom = controls.querySelector("[data-gallery-zoom]");
+    if (zoom) zoom.hidden = current.dataset.mediaType !== "image";
+  }
+
+  #setUpViewer() {
+    this.#viewer = this.querySelector("dialog.dialog--viewer");
+    if (!this.#viewer) return;
+    this.#viewerTrack = this.#viewer.querySelector(".viewer__track");
+    // The track is the keyboard stop; the body around it doesn't scroll.
+    if (this.#viewerTrack?.hasAttribute("tabindex")) {
+      this.#viewer.querySelector(".dialog__body")?.removeAttribute("tabindex");
+    }
+    this.#viewer.addEventListener("close", this.#onViewerClose);
+    this.#viewer.addEventListener("keydown", this.#onViewerKey);
+    // The slide mostly in view is the one being viewed.
+    this.#viewerObserver = new IntersectionObserver(this.#onViewerIntersect, {
+      root: this.#viewerTrack,
+      threshold: 0.6,
+    });
+    for (const slide of this.#slides) this.#viewerObserver.observe(slide);
+  }
+
+  get #slides() {
+    return [...(this.#viewerTrack?.querySelectorAll(".viewer__slide") ?? [])];
+  }
+
+  #openViewer() {
+    const current = this.items.find((item) =>
+      item.hasAttribute("data-current"),
+    );
+    this.#viewerCurrent = null;
+    openDialog(this.#viewer);
+    this.#goToSlide(current?.dataset.mediaId, "auto");
+  }
+
+  #goToSlide(mediaId, behavior) {
+    const slide =
+      this.#slides.find((item) => item.dataset.mediaId === mediaId) ??
+      this.#slides[0];
+    slide?.scrollIntoView({ inline: "start", block: "nearest", behavior });
+    if (slide) this.#updateViewer(slide.dataset.mediaId);
+  }
+
+  #stepViewer(by) {
+    const slides = this.#slides;
+    const index = slides.findIndex(
+      (slide) => slide.dataset.mediaId === this.#viewerCurrent,
+    );
+    slides[index + by]?.scrollIntoView({
+      inline: "start",
+      block: "nearest",
+      behavior: reducedMotion.matches ? "auto" : "smooth",
+    });
+  }
+
+  #updateViewer(mediaId) {
+    this.#viewerCurrent = mediaId;
+    const slides = this.#slides;
+    const index = slides.findIndex(
+      (slide) => slide.dataset.mediaId === mediaId,
+    );
+    const count = this.#viewer.querySelector("[data-viewer-count]");
+    if (count) {
+      count.textContent = count.dataset.viewerCount.replace(
+        "__index__",
+        String(index + 1),
+      );
+    }
+    this.#viewer
+      .querySelector("[data-viewer-prev]")
+      ?.setAttribute("aria-disabled", String(index <= 0));
+    this.#viewer
+      .querySelector("[data-viewer-next]")
+      ?.setAttribute("aria-disabled", String(index >= slides.length - 1));
+  }
+
+  #onViewerIntersect = (entries) => {
+    const visible = entries.find((entry) => entry.intersectionRatio >= 0.6);
+    if (visible) this.#updateViewer(visible.target.dataset.mediaId);
+  };
+
+  #onViewerKey = (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const rtl = getComputedStyle(this.#viewer).direction === "rtl";
+    this.#stepViewer((event.key === "ArrowRight") !== rtl ? 1 : -1);
+  };
+
+  // The gallery follows to the image last viewed.
+  #onViewerClose = () => {
+    if (this.#viewerCurrent) this.show(this.#viewerCurrent);
+  };
+
   #setCurrent(mediaId) {
     let current = null;
     for (const item of this.items) {
@@ -156,6 +315,7 @@ export class ProductGallery extends HTMLElement {
       thumb.setAttribute("aria-current", String(isCurrent));
       if (isCurrent) this.#reveal(thumb);
     }
+    this.#sync(current);
     return current;
   }
 
