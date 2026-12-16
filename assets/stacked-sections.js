@@ -4,6 +4,7 @@
  * On desktop, marks the current section with `data-current` and fires `stacked-sections:change`
  * on main with `{ sections, index }` when it changes, and again on `stacked-sections:request`.
  * Empty sections are never current and are left out of `sections`.
+ * While the screen is inside a section taller than itself, or in the hold after it, it adds `snap-free` to the root, so the page scrolls freely.
  */
 const DESKTOP = "(min-width: 900px) and (pointer: fine)";
 const EDITOR_CHANGES = [
@@ -66,7 +67,11 @@ export function stackSections({
 
   // offsetTop reports the pinned position of a sticky box, so add up heights instead.
   const place = () => {
-    if (!desktop.matches) return;
+    if (!desktop.matches) {
+      root.classList.remove("snap-free");
+      sections.forEach((section) => section.style.removeProperty("--hold"));
+      return;
+    }
     const covered = headerOffset();
     const heights = sections.map((section) => section.offsetHeight);
     const before = filled;
@@ -78,19 +83,26 @@ export function stackSections({
         "--stick-top",
         `${Math.min(covered, innerHeight - heights[index])}px`,
       );
+      // A couple of pixels over isn't tall: rounding shouldn't add a hold.
+      const tall =
+        index !== first && heights[index] > innerHeight - covered + 2;
+      // Then it stays pinned for half a screen more, so its last rows aren't covered at once.
+      const hold =
+        tall && filled.indexOf(true, index + 1) > 0
+          ? Math.round(innerHeight / 2)
+          : 0;
+      section.style.setProperty("--hold", `${hold}px`);
       const marker = markers[index];
       marker.style.top = `${top}px`;
-      marker.style.height = `${heights[index]}px`;
+      marker.style.height = `${heights[index] + hold}px`;
       marker.classList.toggle("snap-marker--empty", !filled[index]);
+      marker.classList.toggle("snap-marker--tall", tall);
       // A section too tall for the room under the header pins by its bottom and rests at its top, like a full one.
       marker.classList.toggle(
         "snap-marker--end",
-        index !== first &&
-          filled[index] &&
-          !full[index] &&
-          heights[index] <= innerHeight - covered,
+        index !== first && filled[index] && !full[index] && !tall,
       );
-      top += heights[index];
+      top += heights[index] + hold;
     });
     if (!sameList(before, filled)) stale = true;
     announce();
@@ -120,6 +132,12 @@ export function stackSections({
       marker.className = "snap-marker";
       marker.setAttribute("aria-hidden", "true");
       if (index === first) marker.classList.add("snap-marker--first");
+      // A tall section also rests with its bottom on screen; some browsers only snap to the top of a box that tall.
+      marker.append(
+        Object.assign(document.createElement("div"), {
+          className: "snap-marker__bottom",
+        }),
+      );
       main.append(marker);
       return marker;
     });
@@ -159,8 +177,20 @@ export function stackSections({
     return index >= 0 ? index : filled.indexOf(true);
   };
 
+  // From a tall section's top to the end of its hold, both ends included, so a scroll that starts there isn't snapped.
+  const freeScroll = () => {
+    const covered = headerOffset();
+    const free = markers.some((marker) => {
+      if (!marker.classList.contains("snap-marker--tall")) return false;
+      const { top, bottom } = marker.getBoundingClientRect();
+      return top <= covered + 1 && bottom >= innerHeight - 1;
+    });
+    root.classList.toggle("snap-free", free);
+  };
+
   const announce = () => {
     if (!desktop.matches) return;
+    freeScroll();
     const section = sections[currentIndex()] ?? null;
     if (!stale && section === current) return;
     stale = false;
@@ -300,8 +330,12 @@ export function stackSections({
     controller.abort();
     observer.disconnect();
     markers.forEach((marker) => marker.remove());
-    sections.forEach((section) => section.removeAttribute("data-current"));
-    root.classList.remove("stack-ready");
+    sections.forEach((section) => {
+      section.removeAttribute("data-current");
+      section.style.removeProperty("--hold");
+      section.style.removeProperty("--stick-top");
+    });
+    root.classList.remove("stack-ready", "snap-free");
     history.scrollRestoration = "auto";
   };
 }

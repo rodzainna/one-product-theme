@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { stackSections } from "../../assets/stacked-sections.js";
+import criticalCss from "../../assets/critical.css?raw";
 
 let cleanup;
 let storage;
@@ -11,7 +12,7 @@ const markerStyles = `<style>.snap-marker { position: absolute; inset-inline-sta
 // sticky: pin sections as critical.css does; footer: page content after main; above: the header group before it.
 const render = (sections, { sticky = false, footer = 0, above = 0 } = {}) => {
   const pinned = sticky
-    ? `<style>.shopify-section { position: sticky; top: 0; background: white; }</style>`
+    ? `<style>.shopify-section { position: sticky; top: var(--stick-top, 0); margin-block-end: var(--hold, 0); background: white; }</style>`
     : "";
   document.body.innerHTML = `${markerStyles}${pinned}<div style="height:${above}px"></div><main id="MainContent" style="position:relative">${sections
     .map(
@@ -514,4 +515,132 @@ test("announces again on request", () => {
   );
   main.dispatchEvent(new CustomEvent("stacked-sections:request"));
   expect(seen).toEqual([0]);
+});
+
+// Snapping pauses inside a tall section and is back at both of its ends.
+const free = () => document.documentElement.classList.contains("snap-free");
+const scrollAndSettle = async (top) => {
+  scrollTo({ top, behavior: "instant" });
+  await nextFrame();
+  await nextFrame();
+};
+
+test("scrolls freely from a tall section's top until the end of its hold", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  const seen = [];
+  for (const top of [0, 600, 800, 1500, 2390, 2400, 2410, 2800]) {
+    await scrollAndSettle(top);
+    seen.push([top, free()]);
+  }
+  expect(seen).toEqual([
+    [0, false],
+    [600, false],
+    [800, true],
+    [1500, true],
+    [2390, true],
+    [2400, true],
+    [2410, false],
+    [2800, false],
+  ]);
+});
+
+test("never frees short sections or the first section", async () => {
+  render([{ height: 2000 }, { height: 800 }, { height: 300, full: false }]);
+  for (const top of [0, 500, 1500, 2000, 2800]) {
+    await scrollAndSettle(top);
+    expect(free()).toBe(false);
+  }
+});
+
+test("leaves room for the header over a tall section", async () => {
+  document.documentElement.style.setProperty("--header-offset", "100px");
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  await scrollAndSettle(600);
+  expect(free()).toBe(false);
+  await scrollAndSettle(700);
+  expect(free()).toBe(true);
+  await scrollAndSettle(2400);
+  expect(free()).toBe(true);
+  await scrollAndSettle(2410);
+  expect(free()).toBe(false);
+});
+
+test("drops the free scrolling when the module is cleaned up", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  await scrollAndSettle(1500);
+  expect(free()).toBe(true);
+  cleanup();
+  expect(free()).toBe(false);
+});
+
+test("holds a tall section pinned for half a screen before the next one", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  expect(markers().map((m) => m.style.top)).toEqual(["0px", "800px", "3200px"]);
+  expect(markers().map((m) => m.style.height)).toEqual([
+    "800px",
+    "2400px",
+    "800px",
+  ]);
+  expect(sections().map((s) => s.style.getPropertyValue("--hold"))).toEqual([
+    "0px",
+    "400px",
+    "0px",
+  ]);
+  const wall = sections()[1];
+  // Its bottom reaches the screen's bottom at 2000, and stays there through the hold.
+  for (const top of [2000, 2200, 2400]) {
+    scrollTo({ top, behavior: "instant" });
+    await nextFrame();
+    expect(Math.round(wall.getBoundingClientRect().bottom)).toBe(800);
+  }
+  scrollTo({ top: 3200, behavior: "instant" });
+  await nextFrame();
+  expect(sections()[2].getBoundingClientRect().top).toBeLessThanOrEqual(0);
+});
+
+test("holds nothing after the last section or for short ones", () => {
+  render([{ height: 800 }, { height: 800 }, { height: 2000 }]);
+  expect(sections().map((s) => s.style.getPropertyValue("--hold"))).toEqual([
+    "0px",
+    "0px",
+    "0px",
+  ]);
+});
+
+test("marks tall sections, except the first, so they also snap at their bottom", () => {
+  render([{ height: 2000 }, { height: 2000 }, { height: 800 }]);
+  expect(
+    markers().map((m) => m.classList.contains("snap-marker--tall")),
+  ).toEqual([false, true, false]);
+});
+
+test("drops the free scrolling when the screen turns narrow", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  await scrollAndSettle(1500);
+  expect(free()).toBe(true);
+  await page.viewport(700, 800);
+  await nextFrame();
+  await nextFrame();
+  expect(free()).toBe(false);
+});
+
+test("critical.css turns snapping off for free scrolling and gives tall sections a bottom snap point and a hold", () => {
+  const css = criticalCss.replace(/\s+/g, " ");
+  expect(css).toMatch(/html\.snap\.snap-free \{ scroll-snap-type: none;/);
+  expect(css).toMatch(
+    /\.snap-marker--tall \.snap-marker__bottom \{ scroll-snap-align: end;/,
+  );
+  expect(css).toMatch(
+    /\.stack main > \.shopify-section \{ margin-block-end: var\(--hold, 0\);/,
+  );
 });

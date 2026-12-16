@@ -563,6 +563,11 @@ main
     scroll-snap-type: y mandatory;
   }
 
+  /* Inside a tall section (the review wall, a long FAQ), set by stacked-sections.js. */
+  html.snap.snap-free {
+    scroll-snap-type: none;
+  }
+
   .snap .header-group {
     scroll-snap-align: start;
   }
@@ -607,6 +612,11 @@ main
     position: relative;
   }
 
+  /* The room a tall section stays pinned after its end; it counts as soon as the markers are placed. */
+  .stack main > .shopify-section {
+    margin-block-end: var(--hold, 0);
+  }
+
   /* Only once stacked-sections.js has set each tall section's --stick-top. */
   .stack-ready main > .shopify-section {
     position: sticky;
@@ -634,6 +644,10 @@ main
   }
 
   .snap.stack-ready .snap-marker--end {
+    scroll-snap-align: end;
+  }
+
+  .snap.stack-ready .snap-marker--tall .snap-marker__bottom {
     scroll-snap-align: end;
   }
 
@@ -845,6 +859,14 @@ main
   width: 1px;
   visibility: hidden;
   pointer-events: none;
+}
+
+.snap-marker__bottom {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 0;
 }
 
 @media (min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
