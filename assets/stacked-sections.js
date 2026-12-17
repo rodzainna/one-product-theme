@@ -149,7 +149,7 @@ export function stackSections({
   const indexOf = (element) =>
     element ? sections.findIndex((section) => section.contains(element)) : -1;
 
-  const scrollToSection = (index, behavior) => {
+  const scrollToSection = (index, behavior, target) => {
     place();
     // An empty section has no place of its own, so go to the next one that does.
     const next = filled.findIndex((isFilled, n) => n >= index && isFilled);
@@ -160,6 +160,29 @@ export function stackSections({
       return;
     }
     const { top, height } = marker.getBoundingClientRect();
+    const section = sections[index];
+    if (
+      target &&
+      target !== section &&
+      section.contains(target) &&
+      target.getClientRects().length &&
+      marker === markers[index] &&
+      marker.classList.contains("snap-marker--tall")
+    ) {
+      // Inside a tall section the target itself needs to be on screen, not the section's top.
+      const covered = headerOffset();
+      const start = top + scrollY - covered;
+      const pinned = top + scrollY + section.offsetHeight - innerHeight;
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      const offset =
+        target.getBoundingClientRect().top -
+        section.getBoundingClientRect().top;
+      scrollTo({
+        top: Math.min(Math.max(start + offset - margin, start), pinned),
+        behavior,
+      });
+      return;
+    }
     // A short section rests with its bottom at the bottom of the screen, as it snaps.
     const gap = marker.classList.contains("snap-marker--end")
       ? innerHeight - height
@@ -231,7 +254,11 @@ export function stackSections({
       );
       history.pushState({ stackedSection: index }, "", link.hash);
     }
-    scrollToSection(index, reducedMotion.matches ? "instant" : "smooth");
+    scrollToSection(
+      index,
+      reducedMotion.matches ? "instant" : "smooth",
+      target,
+    );
     if (!target.matches("a, button, input, select, textarea, [tabindex]")) {
       target.setAttribute("tabindex", "-1");
     }
@@ -240,16 +267,19 @@ export function stackSections({
     focusing = false;
   };
 
-  // Focus moving into a pinned section stays hidden under the sections covering it.
+  // Focus moving into a pinned section can stay hidden under the sections covering it, or above the screen.
   const onFocusIn = ({ target }) => {
     if (!desktop.matches || focusing) return;
     requestAnimationFrame(() => {
       const index = indexOf(target);
-      if (index < 0) return;
-      const { left, top, width, height } = target.getBoundingClientRect();
+      if (index < 0 || !target.getClientRects().length) return;
+      const { left, top, bottom, width, height } =
+        target.getBoundingClientRect();
+      // Below the screen the browser's own focus scroll still gets it into view.
+      const above = bottom <= headerOffset();
       const hit = document.elementFromPoint(left + width / 2, top + height / 2);
-      if (hit && !sections[index].contains(hit)) {
-        scrollToSection(index, "instant");
+      if (above || (hit && !sections[index].contains(hit))) {
+        scrollToSection(index, "instant", target);
       }
     });
   };
@@ -265,7 +295,9 @@ export function stackSections({
   // The editor's own scroll can't reach a pinned section either.
   const onEditorSelect = (event) => {
     const index = indexOf(event.target);
-    if (desktop.matches && index >= 0) scrollToSection(index, "instant");
+    if (desktop.matches && index >= 0) {
+      scrollToSection(index, "instant", event.target);
+    }
   };
 
   const onPageHide = () => {
@@ -273,14 +305,14 @@ export function stackSections({
   };
 
   // Fonts and images can still change section heights, so land again at load unless the visitor moved.
-  const restore = (index) => {
-    scrollToSection(index, "instant");
+  const restore = (index, target) => {
+    scrollToSection(index, "instant", target);
     if (document.readyState === "complete") return;
     const landed = scrollY;
     addEventListener(
       "load",
       () => {
-        if (scrollY === landed) scrollToSection(index, "instant");
+        if (scrollY === landed) scrollToSection(index, "instant", target);
       },
       { once: true, signal },
     );
@@ -317,8 +349,9 @@ export function stackSections({
     history.scrollRestoration = "manual";
     const navigation = performance.getEntriesByType("navigation")[0]?.type;
     const saved = Number(storage?.getItem(storageKey));
-    const hashIndex = indexOf(targetOf(location.hash));
-    if (hashIndex >= 0) restore(hashIndex);
+    const hashTarget = targetOf(location.hash);
+    const hashIndex = indexOf(hashTarget);
+    if (hashIndex >= 0) restore(hashIndex, hashTarget);
     else if (navigation !== "navigate" && saved > 0 && sections[saved]) {
       restore(saved);
     }
