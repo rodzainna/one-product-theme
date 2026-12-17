@@ -308,10 +308,19 @@ export function stackSections({
 
   // The editor's own scroll can't reach a pinned section either.
   const onEditorSelect = (event) => {
-    const index = indexOf(event.target);
-    if (desktop.matches && index >= 0) {
-      scrollToSection(index, "instant", event.target);
+    const { target } = event;
+    const index = indexOf(target);
+    if (!desktop.matches || index < 0) return;
+    // A block already fully on screen and uncovered stays where it is, so picking blocks one after another doesn't jump.
+    if (target !== sections[index] && target.getClientRects().length) {
+      const { left, top, bottom, width } = target.getBoundingClientRect();
+      const clear = [top + 1, (top + bottom) / 2, bottom - 1].every((y) => {
+        const hit = document.elementFromPoint(left + width / 2, y);
+        return hit && sections[index].contains(hit);
+      });
+      if (top >= headerOffset() && bottom <= innerHeight && clear) return;
     }
+    scrollToSection(index, "instant", target);
   };
 
   const onPageHide = () => {
