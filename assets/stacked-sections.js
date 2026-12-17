@@ -385,17 +385,21 @@ export function stackSections({
     return false;
   };
 
-  // The section a step up or down would go to, or -1 when there is none or the footer is on screen.
+  // The section a step up or down would go to, or -1 when there is none; from the footer only up has one, back to the last section.
   const stepTarget = (down) => {
     const last = markers.findLastIndex((_, n) => filled[n]);
-    if (
-      last < 0 ||
-      markers[last].getBoundingClientRect().bottom < innerHeight - 1
-    )
-      return -1;
+    if (last < 0) return -1;
+    const { top, bottom } = markers[last].getBoundingClientRect();
+    const footer = bottom < innerHeight - 1;
+    // A footer taller than the screen scrolls on its own until its top is on screen.
+    if (footer && (down || bottom < headerOffset())) return -1;
     // A swipe during the last step's scroll goes on from where that step is heading.
     const from =
-      performance.now() - stepped.at < STEP_TIME ? stepped.to : currentIndex();
+      performance.now() - stepped.at < STEP_TIME
+        ? stepped.to
+        : footer && top < headerOffset() - 1
+          ? last + 1
+          : currentIndex();
     let to = from + (down ? 1 : -1);
     while (sections[to] && !filled[to]) to += down ? 1 : -1;
     return to < first || !sections[to] ? -1 : to;
