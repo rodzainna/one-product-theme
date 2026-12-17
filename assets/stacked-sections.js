@@ -4,6 +4,7 @@
  * On desktop, marks the current section with `data-current` and fires `stacked-sections:change`
  * on main with `{ sections, index }` when it changes, and again on `stacked-sections:request`.
  * Empty sections are never current and are left out of `sections`.
+ * On desktop a wheel or trackpad swipe moves one section at a time; the rest of its momentum is absorbed.
  * While the screen is inside a section taller than itself, or in the hold after it, it adds `snap-free` to the root, so the page scrolls freely.
  */
 const DESKTOP = "(min-width: 900px) and (pointer: fine)";
@@ -13,6 +14,12 @@ const EDITOR_CHANGES = [
   "shopify:section:reorder",
 ];
 const EDITOR_SELECTS = ["shopify:section:select", "shopify:block:select"];
+// Wheel events closer together than this (ms) belong to one swipe.
+const SWIPE_GAP = 120;
+// A swipe counts once it has travelled this far (px).
+const SWIPE_START = 6;
+// How long a step's smooth scroll is assumed to run (ms).
+const STEP_TIME = 700;
 
 // Reading sessionStorage throws when the browser blocks site storage.
 const sessionStore = () => {
@@ -58,6 +65,9 @@ export function stackSections({
   let current = null;
   let stale = true;
   let frame = 0;
+  let lastWheel = -Infinity;
+  let swipe = { mode: "native", travel: 0 };
+  let stepped = { to: -1, at: -Infinity };
 
   const shown = () => sections.filter((_, index) => filled[index]);
 
@@ -115,6 +125,7 @@ export function stackSections({
     const leaving =
       event?.type === "shopify:section:unload" ? event.target : null;
     observer.disconnect();
+    swipe = { mode: "native", travel: 0 };
     markers.forEach((marker) => marker.remove());
     leaving?.removeAttribute("data-current");
     sections = [...main.children].filter(
@@ -200,15 +211,18 @@ export function stackSections({
     return index >= 0 ? index : filled.indexOf(true);
   };
 
-  // From a tall section's top to the end of its hold, both ends included, so a scroll that starts there isn't snapped.
-  const freeScroll = () => {
+  // The tall section the screen is inside, from its top to the end of its hold, both ends included, so a scroll that starts there isn't snapped.
+  const tallZone = () => {
     const covered = headerOffset();
-    const free = markers.some((marker) => {
+    return markers.find((marker) => {
       if (!marker.classList.contains("snap-marker--tall")) return false;
       const { top, bottom } = marker.getBoundingClientRect();
       return top <= covered + 1 && bottom >= innerHeight - 1;
     });
-    root.classList.toggle("snap-free", free);
+  };
+
+  const freeScroll = () => {
+    root.classList.toggle("snap-free", !!tallZone());
   };
 
   const announce = () => {
@@ -318,6 +332,143 @@ export function stackSections({
     );
   };
 
+  // Whether the wheel would scroll something inside the page, such as a menu or a text box, instead of the page.
+  const scrollsInside = (element, down) => {
+    for (let el = element; el && el !== root; el = el.parentElement) {
+      if (el === document.body) continue;
+      if (!/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
+      const room = down
+        ? el.scrollTop + el.clientHeight < el.scrollHeight - 1
+        : el.scrollTop > 0;
+      if (el.scrollHeight > el.clientHeight && room) return true;
+    }
+    return false;
+  };
+
+  // The section a step up or down would go to, or -1 when there is none or the footer is on screen.
+  const stepTarget = (down) => {
+    const last = markers.findLastIndex((_, n) => filled[n]);
+    if (
+      last < 0 ||
+      markers[last].getBoundingClientRect().bottom < innerHeight - 1
+    )
+      return -1;
+    // A swipe during the last step's scroll goes on from where that step is heading.
+    const from =
+      performance.now() - stepped.at < STEP_TIME ? stepped.to : currentIndex();
+    let to = from + (down ? 1 : -1);
+    while (sections[to] && !filled[to]) to += down ? 1 : -1;
+    return to < first || !sections[to] ? -1 : to;
+  };
+
+  const stepTo = (to, down) => {
+    stepped = { to, at: performance.now() };
+    const behavior = reducedMotion.matches ? "instant" : "smooth";
+    if (!down && markers[to].classList.contains("snap-marker--tall")) {
+      // Coming back up into a tall section, it rests with its bottom (and hold) on screen.
+      const { bottom } = markers[to].getBoundingClientRect();
+      scrollTo({ top: bottom + scrollY - innerHeight, behavior });
+    } else {
+      scrollToSection(to, behavior);
+    }
+  };
+
+  // Resting at a tall section's top or at the end of its hold, so the swipe goes on to the next section.
+  const atEdge = (zone, down) => {
+    const { top, bottom } = zone.getBoundingClientRect();
+    return down
+      ? Math.abs(bottom - innerHeight) <= 2
+      : Math.abs(top - headerOffset()) <= 2;
+  };
+
+  // Keeps a swipe that began inside a tall section from carrying past its ends; true when it stopped it.
+  const clampToZone = (dy) => {
+    const zone = markers[swipe.zone];
+    if (!zone?.isConnected) {
+      swipe.mode = "native";
+      return false;
+    }
+    const { top, bottom } = zone.getBoundingClientRect();
+    const room = dy > 0 ? bottom - innerHeight : top - headerOffset();
+    if (dy > 0 ? dy <= room : dy >= room) return false;
+    scrollTo({ top: scrollY + room, behavior: "instant" });
+    swipe.mode = "stepped";
+    return true;
+  };
+
+  // Chrome only lets a page cancel a swipe's first wheel events, before it starts scrolling, so a swipe is taken or left from its first event.
+  const onWheel = (event) => {
+    if (
+      !desktop.matches ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.defaultPrevented
+    )
+      return;
+    const { target, deltaX, deltaY, deltaMode } = event;
+    // Wheels that report lines or pages instead of pixels.
+    const dy =
+      deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? innerHeight : 1);
+    const gap = event.timeStamp - lastWheel;
+    lastWheel = event.timeStamp;
+    // A swipe ends in a pause, or when the wheel turns round or a new flick is much harder than the tail it follows.
+    const again =
+      swipe.mode === "stepped" &&
+      Math.abs(dy) >= SWIPE_START &&
+      (Math.sign(dy) !== Math.sign(swipe.lastDy) ||
+        (Math.abs(dy) > 1.5 * Math.abs(swipe.lastDy) &&
+          event.timeStamp - swipe.start > 200));
+    if (gap > SWIPE_GAP || again) {
+      swipe = { mode: "new", travel: 0, across: 0, start: event.timeStamp };
+    }
+    swipe.lastDy = dy;
+    // Where the page can't cancel the rest of a swipe (Chrome), it carries on and the next snap point catches it.
+    if (swipe.mode === "free" && event.cancelable && clampToZone(dy)) {
+      event.preventDefault();
+      return;
+    }
+    if (swipe.mode === "new") {
+      if (dy === 0 && deltaX === 0) return;
+      const down = dy > 0;
+      const zone = root.classList.contains("snap-free") && tallZone();
+      const other =
+        Math.abs(deltaX) - Math.abs(dy) >= SWIPE_START ||
+        document.querySelector("dialog:modal") ||
+        scrollsInside(target, down);
+      if (other) {
+        swipe.mode = "native";
+      } else if (zone && !atEdge(zone, down)) {
+        // Inside a tall section the page scrolls on its own, until it rests at one of its ends.
+        swipe.mode = "free";
+        swipe.zone = markers.indexOf(zone);
+        if (event.cancelable && clampToZone(dy)) event.preventDefault();
+      } else {
+        swipe.mode = stepTarget(down) < 0 ? "native" : "gate";
+      }
+    }
+    if (swipe.mode === "native" || swipe.mode === "free") return;
+    // Held back until it has travelled far enough to count; a nudge that stops short moves nothing.
+    event.preventDefault();
+    if (swipe.mode === "gate") {
+      swipe.travel += dy;
+      swipe.across += Math.abs(deltaX);
+      // Sideways after all, such as a carousel: let the browser have it.
+      if (swipe.across - Math.abs(swipe.travel) >= SWIPE_START) {
+        swipe.mode = "native";
+        return;
+      }
+      if (Math.abs(swipe.travel) < SWIPE_START) return;
+      const down = swipe.travel > 0;
+      const to = stepTarget(down);
+      if (to < 0) {
+        swipe.mode = "native";
+        return;
+      }
+      stepTo(to, down);
+      swipe.mode = "stepped";
+    }
+  };
+
   build();
   // Sticky and marker snapping wait until the markers are placed; until then sections snap as usual.
   const ready = requestAnimationFrame(() => root.classList.add("stack-ready"));
@@ -325,6 +476,18 @@ export function stackSections({
   addEventListener("resize", place, { signal });
   desktop.addEventListener("change", place, { signal });
   addEventListener("scroll", onScroll, { passive: true, signal });
+  addEventListener("scrollend", () => (stepped.at = -Infinity), { signal });
+  // Only desktop takes the wheel; a non-passive listener makes every wheel event wait for the page.
+  const syncWheel = () => {
+    if (desktop.matches) {
+      addEventListener("wheel", onWheel, { passive: false, signal });
+    } else {
+      removeEventListener("wheel", onWheel, { passive: false });
+      swipe = { mode: "native", travel: 0 };
+    }
+  };
+  syncWheel();
+  desktop.addEventListener("change", syncWheel, { signal });
   main.addEventListener(
     "stacked-sections:request",
     () => {
