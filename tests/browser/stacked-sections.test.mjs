@@ -748,3 +748,266 @@ test("critical.css turns snapping off for free scrolling and gives tall sections
     /\.stack main > \.shopify-section \{ margin-block-end: var\(--hold, 0\);/,
   );
 });
+
+// A swipe is a burst of wheel events; the quiet before the next one is longer than the module's gap.
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const swipe = async (
+  deltaY,
+  { count = 12, target = document.body, ...init } = {},
+) => {
+  const prevented = [];
+  await nextFrame();
+  for (let i = 0; i < count; i++) {
+    const event = new WheelEvent("wheel", {
+      deltaY,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    target.dispatchEvent(event);
+    prevented.push(event.defaultPrevented);
+  }
+  await wait(200);
+  return prevented;
+};
+// Smooth scrolling takes longer when the whole suite is running.
+const landsAt = (top) =>
+  expect.poll(() => Math.round(scrollY), { timeout: 5000 }).toBe(top);
+const four = [
+  { height: 800 },
+  { height: 800 },
+  { height: 800 },
+  { height: 800 },
+];
+
+test("a swipe moves one section and absorbs the rest of its momentum", async () => {
+  render(four, { sticky: true, footer: 800 });
+  const prevented = await swipe(60);
+  expect(prevented.every(Boolean)).toBe(true);
+  await landsAt(800);
+  await wait(400);
+  expect(Math.round(scrollY)).toBe(800);
+});
+
+test("each swipe moves one more section, in either direction", async () => {
+  render(four, { sticky: true, footer: 800 });
+  await swipe(60);
+  await landsAt(800);
+  await swipe(60);
+  await landsAt(1600);
+  await swipe(-60);
+  await landsAt(800);
+});
+
+test("a wheel that reports lines moves one section too", async () => {
+  render(four, { sticky: true, footer: 800 });
+  await swipe(3, { count: 4, deltaMode: 1 });
+  await landsAt(800);
+});
+
+test("a tiny nudge moves nothing", async () => {
+  render(four, { sticky: true, footer: 800 });
+  const prevented = await swipe(1, { count: 3 });
+  expect(prevented.every(Boolean)).toBe(true);
+  expect(Math.round(scrollY)).toBe(0);
+});
+
+test("leaves sideways swipes, zoom and phones alone", async () => {
+  render(four, { sticky: true, footer: 800 });
+  expect((await swipe(0, { deltaX: 60, count: 3 })).some(Boolean)).toBe(false);
+  expect((await swipe(60, { ctrlKey: true, count: 3 })).some(Boolean)).toBe(
+    false,
+  );
+  expect((await swipe(60, { shiftKey: true, count: 3 })).some(Boolean)).toBe(
+    false,
+  );
+  await page.viewport(700, 800);
+  await nextFrame();
+  expect((await swipe(60, { count: 3 })).some(Boolean)).toBe(false);
+});
+
+test("leaves the last section's way down, and the footer, to the browser", async () => {
+  render(four, { sticky: true, footer: 800 });
+  await scrollAndSettle(2400);
+  expect((await swipe(60, { count: 3 })).some(Boolean)).toBe(false);
+  await scrollAndSettle(3000);
+  expect((await swipe(-60, { count: 3 })).some(Boolean)).toBe(false);
+});
+
+test("leaves the way up from the first section to the browser", async () => {
+  render(four, { sticky: true, footer: 800 });
+  expect((await swipe(-60, { count: 3 })).some(Boolean)).toBe(false);
+});
+
+test("scrolls freely inside a tall section, even when a swipe ends at its edge", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+    footer: 800,
+  });
+  await scrollAndSettle(1500);
+  expect((await swipe(60, { count: 3 })).some(Boolean)).toBe(false);
+});
+
+test("a swipe from the end of a tall section's hold moves on to the next section", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+    footer: 800,
+  });
+  await scrollAndSettle(2400);
+  const prevented = await swipe(60);
+  expect(prevented.every(Boolean)).toBe(true);
+  await landsAt(3200);
+});
+
+test("a swipe up from a tall section's top goes back to the section before it", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+    footer: 800,
+  });
+  await scrollAndSettle(800);
+  await swipe(-60);
+  await landsAt(0);
+});
+
+test("a tiny sideways wobble at the start doesn't hand the swipe to the browser", async () => {
+  render(four, { sticky: true, footer: 800 });
+  const first = new WheelEvent("wheel", {
+    deltaX: 2,
+    deltaY: 1,
+    cancelable: true,
+    bubbles: true,
+  });
+  document.body.dispatchEvent(first);
+  const rest = await swipe(60, { count: 4 });
+  expect(rest.every(Boolean)).toBe(true);
+  await landsAt(800);
+});
+
+test("a trackpad swipe that starts at 1px is taken from its very first event", async () => {
+  render(four, { sticky: true, footer: 800 });
+  // Chrome stops letting the page cancel a swipe once it has begun to scroll.
+  const prevented = [];
+  for (const deltaY of [1, 4, 20, 32, 39, 58, 68, 74]) {
+    const event = new WheelEvent("wheel", {
+      deltaY,
+      cancelable: true,
+      bubbles: true,
+    });
+    document.body.dispatchEvent(event);
+    prevented.push(event.defaultPrevented);
+  }
+  expect(prevented.every(Boolean)).toBe(true);
+  await landsAt(800);
+});
+
+test("a harder flick after the momentum tail starts a new swipe", async () => {
+  render(four, { sticky: true, footer: 800 });
+  const send = (deltaY) => {
+    const event = new WheelEvent("wheel", {
+      deltaY,
+      cancelable: true,
+      bubbles: true,
+    });
+    document.body.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  send(60);
+  await landsAt(800);
+  // The tail keeps arriving without a pause, then a harder flick comes.
+  await wait(60);
+  send(10);
+  await wait(100);
+  expect(send(80)).toBe(true);
+  await landsAt(1600);
+});
+
+test("a swipe in the other direction right after another is a new swipe", async () => {
+  render(four, { sticky: true, footer: 800 });
+  await scrollAndSettle(1600);
+  const send = (deltaY) => {
+    const event = new WheelEvent("wheel", {
+      deltaY,
+      cancelable: true,
+      bubbles: true,
+    });
+    document.body.dispatchEvent(event);
+  };
+  send(60);
+  await wait(150);
+  send(-60);
+  await landsAt(1600);
+});
+
+test("a swipe that starts inside a tall section stops where its hold ends", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+    footer: 800,
+  });
+  await scrollAndSettle(2300);
+  const prevented = await swipe(150, { count: 4 });
+  expect(prevented).toEqual([true, true, true, true]);
+  expect(Math.round(scrollY)).toBe(2400);
+});
+
+test("a swipe up inside a tall section stops at its top", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+    footer: 800,
+  });
+  await scrollAndSettle(900);
+  await swipe(-150, { count: 3 });
+  expect(Math.round(scrollY)).toBe(800);
+});
+
+test("leaves a swipe the page can no longer cancel to the browser", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+    footer: 800,
+  });
+  await scrollAndSettle(2300);
+  const event = new WheelEvent("wheel", {
+    deltaY: 1,
+    cancelable: true,
+    bubbles: true,
+  });
+  document.body.dispatchEvent(event);
+  const late = new WheelEvent("wheel", {
+    deltaY: 300,
+    cancelable: false,
+    bubbles: true,
+  });
+  document.body.dispatchEvent(late);
+  expect(late.defaultPrevented).toBe(false);
+  expect(Math.round(scrollY)).toBe(2300);
+});
+
+test("coming back up into a tall section rests at its bottom", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+    footer: 800,
+  });
+  await scrollAndSettle(3200);
+  await swipe(-60);
+  await landsAt(2400);
+});
+
+test("leaves the wheel to an open dialog and to a box that can scroll", async () => {
+  render(four, { sticky: true, footer: 800 });
+  const box = document.createElement("div");
+  box.style.cssText = "height:100px;overflow-y:auto";
+  box.innerHTML = '<div style="height:400px">x</div>';
+  sections()[0].append(box);
+  expect((await swipe(60, { target: box, count: 3 })).some(Boolean)).toBe(
+    false,
+  );
+  const dialog = document.createElement("dialog");
+  document.body.append(dialog);
+  dialog.showModal();
+  expect((await swipe(60, { count: 3 })).some(Boolean)).toBe(false);
+});
+
+test("cleanup stops taking the wheel", async () => {
+  render(four, { sticky: true, footer: 800 });
+  cleanup();
+  expect((await swipe(60, { count: 3 })).some(Boolean)).toBe(false);
+});
