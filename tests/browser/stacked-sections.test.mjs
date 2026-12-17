@@ -215,6 +215,55 @@ test("selecting a section in the theme editor scrolls to it", async () => {
   expect(Math.round(scrollY)).toBe(1600);
 });
 
+test("selecting a block that is already on screen doesn't scroll", async () => {
+  render([{ height: 800 }, { height: 800 }, { height: 800 }], { sticky: true });
+  const block = document.createElement("div");
+  block.style.cssText = "position:absolute;top:100px;height:100px;width:100px";
+  sections()[1].append(block);
+  scrollTo({ top: 750, behavior: "instant" });
+  block.dispatchEvent(
+    new CustomEvent("shopify:block:select", { bubbles: true }),
+  );
+  expect(Math.round(scrollY)).toBe(750);
+});
+
+test("selecting a block under the sections covering it scrolls to it", async () => {
+  render([{ height: 800 }, { height: 800 }, { height: 800 }], { sticky: true });
+  const block = document.createElement("div");
+  block.style.cssText = "position:absolute;top:100px;height:100px;width:100px";
+  sections()[0].append(block);
+  scrollTo({ top: 1600, behavior: "instant" });
+  block.dispatchEvent(
+    new CustomEvent("shopify:block:select", { bubbles: true }),
+  );
+  expect(Math.round(scrollY)).toBe(0);
+});
+
+test("selecting a block that a section is sliding over scrolls to it", async () => {
+  render([{ height: 800 }, { height: 800 }, { height: 800 }], { sticky: true });
+  const block = document.createElement("div");
+  block.style.cssText = "position:absolute;top:600px;height:150px;width:100px";
+  sections()[1].append(block);
+  // Section 2 now covers the bottom of the block but not its centre.
+  scrollTo({ top: 800 + 100, behavior: "instant" });
+  block.dispatchEvent(
+    new CustomEvent("shopify:block:select", { bubbles: true }),
+  );
+  expect(Math.round(scrollY)).toBe(800);
+});
+
+test("selecting a hidden block scrolls to its section", async () => {
+  render([{ height: 800 }, { height: 800 }, { height: 800 }], { sticky: true });
+  const block = document.createElement("div");
+  block.style.display = "none";
+  sections()[1].append(block);
+  scrollTo({ top: 1000, behavior: "instant" });
+  block.dispatchEvent(
+    new CustomEvent("shopify:block:select", { bubbles: true }),
+  );
+  expect(Math.round(scrollY)).toBe(800);
+});
+
 test("rebuilds when the theme editor re-renders a section", () => {
   render([{ height: 800 }, { height: 800 }]);
   const fresh = sections()[1].cloneNode(true);
