@@ -579,6 +579,110 @@ test("drops the free scrolling when the module is cleaned up", async () => {
   expect(free()).toBe(false);
 });
 
+// A button placed 'offset' px down inside the tall second section, with a link that points at it.
+const addDeepTarget = (offset) => {
+  const button = document.createElement("button");
+  button.id = "deep";
+  button.textContent = "deep";
+  button.style.cssText = `position:absolute;top:${offset}px;height:40px`;
+  sections()[1].append(button);
+  const link = document.createElement("a");
+  link.href = "#deep";
+  link.textContent = "to deep";
+  link.style.cssText = "position:fixed;top:0;left:100px";
+  document.body.append(link);
+  return { button, link };
+};
+
+const onScreen = (element) => {
+  const { top, bottom, left, width } = element.getBoundingClientRect();
+  return (
+    top >= 0 &&
+    bottom <= innerHeight &&
+    document.elementFromPoint(left + width / 2, (top + bottom) / 2) === element
+  );
+};
+
+test("an anchor link into a tall section lands on its target, not the section's top", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  const { button, link } = addDeepTarget(1000);
+  await userEvent.click(link);
+  await expect
+    .poll(() => Math.round(button.getBoundingClientRect().top))
+    .toBe(0);
+  expect(onScreen(button)).toBe(true);
+});
+
+test("an anchor link into a tall section keeps the target's scroll margin", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  const { button, link } = addDeepTarget(1000);
+  button.style.scrollMarginTop = "100px";
+  await userEvent.click(link);
+  await expect
+    .poll(() => Math.round(button.getBoundingClientRect().top))
+    .toBe(100);
+});
+
+test("a scroll margin never scrolls above the tall section's top", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  const { button, link } = addDeepTarget(50);
+  button.style.scrollMarginTop = "300px";
+  await userEvent.click(link);
+  await expect.poll(() => Math.round(scrollY)).toBe(800);
+});
+
+test("opening a URL with a hash into a tall section lands on the target", async () => {
+  history.replaceState(null, "", "#deep");
+  document.body.innerHTML = "";
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  cleanup();
+  const button = document.createElement("button");
+  button.id = "deep";
+  button.style.cssText = "position:absolute;top:1000px;height:40px";
+  sections()[1].append(button);
+  cleanup = stackSections({ storage: null });
+  await expect
+    .poll(() => Math.round(button.getBoundingClientRect().top))
+    .toBe(0);
+});
+
+test("a target near the end of a tall section stops where the section pins", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  const { button, link } = addDeepTarget(1900);
+  await userEvent.click(link);
+  await expect.poll(() => Math.round(scrollY)).toBe(2000);
+  expect(onScreen(button)).toBe(true);
+});
+
+test("focus returning to a covered tall section lands on the focused element", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  const { button } = addDeepTarget(1000);
+  scrollTo({ top: 2800, behavior: "instant" });
+  await nextFrame();
+  button.focus();
+  await expect.poll(() => onScreen(button)).toBe(true);
+});
+
+test("an anchor to the tall section itself still lands on its top", async () => {
+  render([{ height: 800 }, { height: 2000, id: "two" }, { height: 800 }], {
+    sticky: true,
+  });
+  await userEvent.click(page.getByRole("link", { name: "jump" }));
+  await expect.poll(() => Math.round(scrollY)).toBe(800);
+});
+
 test("holds a tall section pinned for half a screen before the next one", async () => {
   render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
     sticky: true,
