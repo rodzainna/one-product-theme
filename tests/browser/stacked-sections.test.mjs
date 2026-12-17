@@ -909,6 +909,41 @@ test("leaves the last section's way down, and the footer, to the browser", async
   await scrollAndSettle(2400);
   expect((await swipe(60, { count: 3 })).some(Boolean)).toBe(false);
   await scrollAndSettle(3000);
+  expect((await swipe(60, { count: 3 })).some(Boolean)).toBe(false);
+});
+
+test("a swipe up from the footer moves back one section, not to the top", async () => {
+  render(four, { sticky: true, footer: 800 });
+  await scrollAndSettle(3000);
+  const prevented = await swipe(-60);
+  expect(prevented.every(Boolean)).toBe(true);
+  await landsAt(2400);
+  await wait(400);
+  expect(Math.round(scrollY)).toBe(2400);
+  await swipe(-60);
+  await landsAt(1600);
+});
+
+test("steps on up from a short last section with the footer under it", async () => {
+  render([{ height: 800 }, { height: 800 }, { height: 800 }, { height: 400 }], {
+    sticky: true,
+    footer: 800,
+  });
+  await scrollAndSettle(document.documentElement.scrollHeight);
+  await swipe(-60);
+  await landsAt(2400);
+  await swipe(-60);
+  await landsAt(1600);
+});
+
+test("leaves a footer taller than the screen to the browser until its top shows", async () => {
+  render(four, { sticky: true, footer: 2000 });
+  await scrollAndSettle(document.documentElement.scrollHeight);
+  expect((await swipe(-60, { count: 3 })).some(Boolean)).toBe(false);
+});
+
+test("leaves the top of a short one-section page to the browser", async () => {
+  render([{ height: 400 }], { sticky: true, footer: 800 });
   expect((await swipe(-60, { count: 3 })).some(Boolean)).toBe(false);
 });
 
