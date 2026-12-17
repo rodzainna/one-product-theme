@@ -703,6 +703,35 @@ test("opening a URL with a hash into a tall section lands on the target", async 
     .toBe(0);
 });
 
+test("Back after an anchor link returns to the spot in a tall section, and Forward to the target", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
+    sticky: true,
+  });
+  const { button, link } = addDeepTarget(1000);
+  await scrollAndSettle(1500);
+  await userEvent.click(link);
+  await expect
+    .poll(() => Math.round(button.getBoundingClientRect().top))
+    .toBe(0);
+  history.back();
+  await landsAt(1500);
+  history.forward();
+  await expect
+    .poll(() => Math.round(button.getBoundingClientRect().top))
+    .toBe(0);
+});
+
+test("Back from a link to another section returns to the spot in the tall section", async () => {
+  render([{ height: 800 }, { height: 2000 }, { height: 800, id: "two" }], {
+    sticky: true,
+  });
+  await scrollAndSettle(1500);
+  await userEvent.click(page.getByRole("link", { name: "jump" }));
+  await landsAt(3200);
+  history.back();
+  await landsAt(1500);
+});
+
 test("a target near the end of a tall section stops where the section pins", async () => {
   render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
     sticky: true,

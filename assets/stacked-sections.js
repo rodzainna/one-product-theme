@@ -262,8 +262,16 @@ export function stackSections({
 
     event.preventDefault();
     if (link.hash !== location.hash) {
+      const here = currentIndex();
       history.replaceState(
-        { ...history.state, stackedSection: currentIndex() },
+        {
+          ...history.state,
+          stackedSection: here,
+          // Where the visitor was inside the section, for a tall one they were reading.
+          stackedOffset: Math.round(
+            -(markers[here]?.getBoundingClientRect().top ?? 0),
+          ),
+        },
         "",
       );
       history.pushState({ stackedSection: index }, "", link.hash);
@@ -299,11 +307,34 @@ export function stackSections({
   };
 
   // Manual scroll restoration also stops Back and Forward from moving between hash entries.
-  const onPopState = (event) => {
+  const onPopState = ({ state }) => {
     if (!desktop.matches) return;
-    const index =
-      event.state?.stackedSection ?? indexOf(targetOf(location.hash));
-    if (sections[index]) scrollToSection(index, "instant");
+    const target = targetOf(location.hash);
+    const index = state?.stackedSection ?? indexOf(target);
+    if (!sections[index]) return;
+    if (
+      typeof state?.stackedOffset === "number" &&
+      markers[index].classList.contains("snap-marker--tall")
+    ) {
+      // Back to the spot in a tall section where the visitor left from, kept inside the section.
+      place();
+      const { top, height } = markers[index].getBoundingClientRect();
+      const start = top + scrollY;
+      scrollTo({
+        top: Math.min(
+          start + state.stackedOffset,
+          start + height - innerHeight,
+        ),
+        behavior: "instant",
+      });
+      return;
+    }
+    // Forward goes to the link's target; an entry with no saved spot goes to its section.
+    scrollToSection(
+      index,
+      "instant",
+      state?.stackedOffset === undefined ? target : null,
+    );
   };
 
   // The editor's own scroll can't reach a pinned section either.
