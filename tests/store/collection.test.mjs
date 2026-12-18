@@ -82,7 +82,7 @@ describe("pagination", () => {
     expect(nav).toMatch(/aria-label="Pagination"/);
     expect(nav).toMatch(/<span[^>]*aria-current="page">1<\/span>/);
     expect(nav).toMatch(
-      /<a[^>]*href="\/collections\/all\?page=2"[^>]*rel="next">Next<\/a>/,
+      /<a[^>]*href="\/collections\/all\?page=2"[^>]*rel="next">Next<svg[\s\S]*?<\/svg><\/a>/,
     );
     expect(nav).not.toMatch(/rel="prev"/);
   });
@@ -91,7 +91,7 @@ describe("pagination", () => {
     expect(cards(second).length).toBeGreaterThan(0);
     expect(cards(second).length).toBeLessThan(12);
     const nav = pagination(second);
-    expect(nav).toMatch(/rel="prev">Previous<\/a>/);
+    expect(nav).toMatch(/rel="prev"><svg[\s\S]*?<\/svg>Previous<\/a>/);
     expect(nav).toMatch(/<span[^>]*aria-current="page">2<\/span>/);
     expect(nav).not.toMatch(/rel="next"/);
   });
