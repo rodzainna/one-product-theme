@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import criticalCss from "../../assets/critical.css?raw";
 import collectionLiquid from "../../sections/collection.liquid?raw";
+import iconLiquid from "../../snippets/icon.liquid?raw";
 import imageLiquid from "../../snippets/image.liquid?raw";
 import cardLiquid from "../../snippets/product-card.liquid?raw";
 import paginationLiquid from "../../snippets/pagination.liquid?raw";
@@ -28,13 +29,14 @@ const render = ({
 } = {}) => {
   document.body.innerHTML = `
     <style>
-      :root { --space-xs: 8px; --space-s: 12px; --space-m: 16px; --space-l: 32px; --space-xl: 48px;
+      :root { --space-2xs: 4px; --space-xs: 8px; --space-s: 12px; --space-m: 16px; --space-l: 32px; --space-xl: 48px;
         --page-margin: 20px; --page-width: 1200px; --control-h: 44px; --radius-button: 999px; --radius-card: 12px;
         --color-border: #444; --color-background: #fff; --color-foreground: #000; --color-foreground-muted: #666;
         --color-hover: #eee; --color-button: #e07a3f; --color-button-text: #1c130e; --weight-ui: 600;
         --text-body: 16px; --leading-snug: 1.3; --focus-ring: 2px solid #00f; --focus-offset: 2px; }
       body { margin: 0; }
       ${criticalCss}
+      ${styles(iconLiquid)}
       ${styles(imageLiquid)}
       ${styles(collectionLiquid)}
       ${styles(cardLiquid)}
@@ -48,12 +50,12 @@ const render = ({
         ${
           pages
             ? `<nav class="pagination" aria-label="Pagination"><ul class="pagination__list">
-          <li><a class="pagination__link" href="#" rel="prev">Previous</a></li>
+          <li><a class="pagination__link" href="#" rel="prev"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>Previous</a></li>
           <li class="pagination__page"><a class="pagination__link" href="#" aria-label="Page 1">1</a></li>
           <li class="pagination__page"><span class="pagination__link pagination__link--current" aria-current="page">2</span></li>
           <li class="pagination__page"><span class="pagination__gap" aria-hidden="true">…</span></li>
           <li class="pagination__page"><a class="pagination__link" href="#" aria-label="Page 9">9</a></li>
-          <li><a class="pagination__link" href="#" rel="next">Next</a></li>
+          <li><a class="pagination__link" href="#" rel="next">Next<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></li>
         </ul></nav>`
             : ""
         }
@@ -71,6 +73,7 @@ const lefts = () =>
   );
 
 afterEach(() => {
+  document.body.removeAttribute("dir");
   document.documentElement.style.removeProperty("--header-group-h");
   document.body.innerHTML = "";
 });
@@ -192,6 +195,33 @@ describe("page links", () => {
       expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  });
+
+  test("show an arrow beside Previous and Next, mirrored right to left", async () => {
+    await page.viewport(390, 800);
+    render({ pages: true });
+    const previous = document.querySelector("[rel='prev']");
+    const next = document.querySelector("[rel='next']");
+    const arrow = (link) => link.querySelector(".icon").getBoundingClientRect();
+    const text = (link) => {
+      const node = [...link.childNodes].find(
+        (child) => child.nodeType === 3 && child.textContent.trim(),
+      );
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect();
+    };
+    expect(arrow(previous).right).toBeLessThanOrEqual(text(previous).left);
+    expect(arrow(next).left).toBeGreaterThanOrEqual(text(next).right);
+    expect(getComputedStyle(previous.querySelector(".icon")).scale).toBe(
+      "none",
+    );
+    document.body.dir = "rtl";
+    expect(arrow(previous).left).toBeGreaterThanOrEqual(text(previous).right);
+    expect(arrow(next).right).toBeLessThanOrEqual(text(next).left);
+    expect(getComputedStyle(previous.querySelector(".icon")).scale).toBe(
+      "-1 1",
+    );
   });
 
   test("mark the current page apart from the others", async () => {
