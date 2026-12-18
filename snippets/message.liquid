@@ -1,8 +1,8 @@
 {% doc %}
   Renders form-level feedback with an icon, so it never relies on colour alone.
-  Errors use role="alert" and success uses role="status". A problem with one field stays next to that field too.
+  Errors use role="alert"; success, warning and info use role="status". A problem with one field stays next to that field too.
 
-  @param {string} type - error or success
+  @param {string} type - error, success, warning or info
   @param {string} [text] - The message, already translated
   @param {object} [errors] - form.errors; each error is listed, linking to its field
   @param {string} [id_prefix] - Field ids are id_prefix-field, e.g. 'ContactForm' for #ContactForm-email
@@ -32,8 +32,10 @@
   {% endif %}
 >
   <span class="message__badge">
-    {%- if type == 'error' -%}
+    {%- if type == 'error' or type == 'warning' -%}
       {%- render 'icon', name: 'alert', size: icon_size -%}
+    {%- elsif type == 'info' -%}
+      {%- render 'icon', name: 'info', size: icon_size -%}
     {%- else -%}
       {%- render 'icon', name: 'check', size: icon_size -%}
     {%- endif -%}
@@ -86,6 +88,14 @@
 
   .message--success {
     --message-color: var(--color-success);
+  }
+
+  .message--warning {
+    --message-color: var(--color-warning);
+  }
+
+  .message--info {
+    --message-color: var(--color-info);
   }
 
   /* A filled circle; the icon takes the page colour so it reads in light and dark schemes. */

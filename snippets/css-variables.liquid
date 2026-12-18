@@ -154,6 +154,49 @@
         echo ':root, '
       endif
       assign brightness = scheme.settings.background | color_brightness
+      # Sale and status colors: the merchant's, else a dark default, else a light one, whichever first reads at 4.5:1 on the background; if none does, the default that reads best.
+      assign status_vars = ''
+      assign status_keys = 'sale,error,success,warning,info' | split: ','
+      for key in status_keys
+        case key
+          when 'sale'
+            assign dark = '#b3261e'
+            assign light = '#ff8a78'
+          when 'error'
+            assign dark = '#8f1f13'
+            assign light = '#ff9c8a'
+          when 'success'
+            assign dark = '#1c5c32'
+            assign light = '#8fd6a0'
+          when 'warning'
+            assign dark = '#7a4a00'
+            assign light = '#ffd27a'
+          when 'info'
+            assign dark = '#1d4e89'
+            assign light = '#9cc4ff'
+        endcase
+        assign picked = ''
+        assign candidates = scheme.settings[key] | append: '|' | append: dark | append: '|' | append: light | split: '|'
+        for candidate in candidates
+          if candidate == blank
+            continue
+          endif
+          assign contrast = candidate | color_contrast: scheme.settings.background
+          if contrast >= 4.5
+            assign picked = candidate
+            break
+          endif
+        endfor
+        if picked == blank
+          assign dark_contrast = dark | color_contrast: scheme.settings.background
+          assign light_contrast = light | color_contrast: scheme.settings.background
+          assign picked = light
+          if dark_contrast >= light_contrast
+            assign picked = dark
+          endif
+        endif
+        assign status_vars = status_vars | append: '--color-' | append: key | append: ': ' | append: picked | append: ';'
+      endfor
     %}
     .color-{{ scheme.id }} {
       --color-background: {{ scheme.settings.background }};
@@ -161,15 +204,12 @@
       --color-accent: {{ scheme.settings.accent }};
       --color-button: {{ scheme.settings.button }};
       --color-button-text: {{ scheme.settings.button_text }};
+      {{ status_vars }}
       --gradient-background: {{ scheme.settings.background_gradient | default: 'none' }};
       {% # color_brightness runs 0-255 %}
       {%- if brightness < 128 %}
-        --color-error: #ff9c8a;
-        --color-success: #8fd6a0;
         color-scheme: dark;
       {%- else %}
-        --color-error: #8f1f13;
-        --color-success: #1c5c32;
         color-scheme: light;
       {%- endif %}
       --color-foreground-muted: color-mix(in srgb, var(--color-foreground) 75%, var(--color-background));

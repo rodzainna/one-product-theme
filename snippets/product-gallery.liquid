@@ -3,6 +3,7 @@
   phones a swipe row. Starts on the selected variant's media and jumps to it when another
   variant is picked (assets/product-gallery.js). Round buttons on the media step to the previous
   or next one and, for an image, open a full screen viewer of the product's images.
+  The selected variant's Sale badge sits in the top start corner; assets/variant-picker.js swaps it.
   A product without media shows a placeholder image.
 
   @param {product} product - The product
@@ -23,6 +24,20 @@
   assign next_label = 'products.product.media.next' | t
   assign zoom_label = 'products.product.media.zoom' | t
   assign viewer_id = id | append: '-viewer'
+  assign current_variant = product.selected_or_first_available_variant
+  # The plan the price block shows, so the badge and the price agree.
+  assign allocation = current_variant.selected_selling_plan_allocation
+  if allocation == blank and product.selected_selling_plan
+    for candidate in current_variant.selling_plan_allocations
+      if candidate.selling_plan.id == product.selected_selling_plan.id
+        assign allocation = candidate
+        break
+      endif
+    endfor
+  endif
+  if allocation == blank and product.requires_selling_plan
+    assign allocation = current_variant.selling_plan_allocations.first
+  endif
 -%}
 
 {%- if count > 0 -%}
@@ -77,33 +92,38 @@
           {%- endfor -%}
         {%- endfor -%}
       </ul>
-      {%- comment -%} One set of buttons: on desktop it stays on the stage, on phones assets/product-gallery.js moves it onto the current media. {%- endcomment -%}
-      <div class="gallery__controls" data-gallery-controls hidden>
-        {%- if count > 1 -%}
-          {% render 'icon-button',
-            icon: 'chevron-left',
-            size: 'sm',
-            class: 'gallery__control gallery__prev',
-            label: previous_label,
-            attributes: 'data-gallery-prev'
-          %}
-          {% render 'icon-button',
-            icon: 'chevron-right',
-            size: 'sm',
-            class: 'gallery__control gallery__next',
-            label: next_label,
-            attributes: 'data-gallery-next'
-          %}
-        {%- endif -%}
-        {%- if images.size > 0 -%}
-          {% render 'icon-button',
-            icon: 'zoom-in',
-            size: 'sm',
-            class: 'gallery__control gallery__zoom',
-            label: zoom_label,
-            attributes: 'data-gallery-zoom aria-haspopup="dialog"'
-          %}
-        {%- endif -%}
+      {%- comment -%} One set of buttons and the Sale badge: on desktop it stays on the stage, on phones assets/product-gallery.js moves it onto the current media. The buttons wait for the script; the badge doesn't. {%- endcomment -%}
+      <div class="gallery__controls" data-gallery-controls>
+        <div id="{{ id }}-sale" data-variant-region>
+          {%- render 'sale-badge', variant: current_variant, allocation: allocation, corner: true -%}
+        </div>
+        <div class="gallery__buttons" data-gallery-buttons hidden>
+          {%- if count > 1 -%}
+            {% render 'icon-button',
+              icon: 'chevron-left',
+              size: 'sm',
+              class: 'gallery__control gallery__prev',
+              label: previous_label,
+              attributes: 'data-gallery-prev'
+            %}
+            {% render 'icon-button',
+              icon: 'chevron-right',
+              size: 'sm',
+              class: 'gallery__control gallery__next',
+              label: next_label,
+              attributes: 'data-gallery-next'
+            %}
+          {%- endif -%}
+          {%- if images.size > 0 -%}
+            {% render 'icon-button',
+              icon: 'zoom-in',
+              size: 'sm',
+              class: 'gallery__control gallery__zoom',
+              label: zoom_label,
+              attributes: 'data-gallery-zoom aria-haspopup="dialog"'
+            %}
+          {%- endif -%}
+        </div>
       </div>
     </div>
 
@@ -204,6 +224,9 @@
 {%- else -%}
   <div class="gallery gallery--empty" aria-hidden="true">
     {{ 'product-1' | placeholder_svg_tag: 'gallery__placeholder' }}
+    <div id="{{ id }}-sale" data-variant-region>
+      {%- render 'sale-badge', variant: current_variant, allocation: allocation, corner: true -%}
+    </div>
   </div>
 {%- endif -%}
 
@@ -217,6 +240,7 @@
   }
 
   .gallery--empty {
+    position: relative;
     aspect-ratio: 1;
     border-radius: var(--radius-card);
     background: var(--color-hover);
@@ -252,7 +276,11 @@
     pointer-events: none;
   }
 
-  .gallery__controls[hidden] {
+  .gallery__buttons {
+    display: contents;
+  }
+
+  .gallery__buttons[hidden] {
     display: none;
   }
 

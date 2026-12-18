@@ -1,0 +1,33 @@
+{% doc %}
+  Renders the Sale badge when the variant, or its selling plan allocation, is on sale; nothing otherwise.
+
+  @param {variant} variant - The variant to check
+  @param {selling_plan_allocation} [allocation] - The selected selling plan allocation, if any
+  @param {product} [range_product] - For product cards: when the variants' prices differ, any variant on sale counts
+  @param {boolean} [corner] - Floats it over the top start corner of the positioned parent, such as an image
+
+  @example
+  {% render 'sale-badge', variant: product.selected_or_first_available_variant, corner: true %}
+{% enddoc %}
+
+{%- liquid
+  assign source = allocation | default: variant
+  assign on_sale = false
+  if variant.available and source.compare_at_price > source.price
+    assign on_sale = true
+  endif
+  if range_product.price_varies
+    assign on_sale = false
+    for candidate in range_product.variants
+      if candidate.available and candidate.compare_at_price > candidate.price
+        assign on_sale = true
+        break
+      endif
+    endfor
+  endif
+-%}
+
+{%- if on_sale -%}
+  {%- assign sale_label = 'products.product.on_sale' | t -%}
+  {%- render 'badge', text: sale_label, variant: 'sale', corner: corner -%}
+{%- endif -%}

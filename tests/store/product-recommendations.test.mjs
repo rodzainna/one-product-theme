@@ -94,7 +94,10 @@ describe("recommended products", () => {
   test("cards: sale price with badge, a From range with no variant on sale has no badge or unit price", async () => {
     const [sale, range, unit] = cards(await fetchSection("complementary"));
     expect(sale).toMatch(/<s class="price__compare">\s*\$20\.00<\/s>/);
-    expect(sale).toMatch(/badge--sale/);
+    // The badge is on the image, not in the price row.
+    const [media, body] = sale.split('class="product-card__body"');
+    expect(media).toMatch(/badge--sale badge--corner/);
+    expect(body).not.toMatch(/badge--sale/);
     expect(range).toMatch(/From\s+\$10\.00/);
     expect(range).not.toMatch(/badge--sale|price__compare/);
     expect(unit).toMatch(/class="price__note"/);
