@@ -24,12 +24,12 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@shopify/prettier-plugin-liquid": "^1.11.8",
+    "@shopify/prettier-plugin-liquid": "^1.11.9",
     "@vitest/browser-playwright": "^5.1.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
-    "playwright": "^1.66.0",
-    "prettier": "^3.10.2",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
     "stylelint": "^18.2.0",
     "vitest": "^5.1.2"
   }
