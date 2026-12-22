@@ -62,6 +62,8 @@ export function stackSections({
   let first = 0;
   let filled = [];
   let focusing = false;
+  // Back and Forward fire the same event; the history position tells which one it was.
+  let forward = false;
   let current = null;
   let stale = true;
   let frame = 0;
@@ -308,11 +310,18 @@ export function stackSections({
 
   // Manual scroll restoration also stops Back and Forward from moving between hash entries.
   const onPopState = ({ state }) => {
+    const wasForward = forward;
+    forward = false;
     if (!desktop.matches) return;
     const target = targetOf(location.hash);
-    const index = state?.stackedSection ?? indexOf(target);
+    // A left entry keeps the section it was left from, which a Forward to its target must not use.
+    const toTarget = wasForward && indexOf(target) >= 0;
+    const index = toTarget
+      ? indexOf(target)
+      : (state?.stackedSection ?? indexOf(target));
     if (!sections[index]) return;
     if (
+      !toTarget &&
       typeof state?.stackedOffset === "number" &&
       markers[index].classList.contains("snap-marker--tall")
     ) {
@@ -333,7 +342,7 @@ export function stackSections({
     scrollToSection(
       index,
       "instant",
-      state?.stackedOffset === undefined ? target : null,
+      toTarget || state?.stackedOffset === undefined ? target : null,
     );
   };
 
@@ -542,6 +551,16 @@ export function stackSections({
   );
   addEventListener("pagehide", onPageHide, { signal });
   addEventListener("popstate", onPopState, { signal });
+  window.navigation?.addEventListener(
+    "currententrychange",
+    (event) => {
+      forward =
+        event.navigationType === "traverse" &&
+        event.from.index >= 0 &&
+        window.navigation.currentEntry.index > event.from.index;
+    },
+    { signal },
+  );
   document.addEventListener("click", onClick, { signal });
   document.addEventListener("focusin", onFocusIn, { signal });
   EDITOR_CHANGES.forEach((type) =>
