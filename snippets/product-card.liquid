@@ -1,6 +1,6 @@
 {% doc %}
-  Renders a product as a card: square image, title and price, with a sale or sold-out
-  badge. The title is the card's one link, stretched over the whole card, so the image
+  Renders a product as a card: square image with a sale badge, title and price with a
+  sold-out badge. The title is the card's one link, stretched over the whole card, so the image
   isn't a second link to the same page.
 
   @param {product} product - The product
@@ -30,6 +30,11 @@
     {%- else -%}
       {{ 'product-1' | placeholder_svg_tag: 'product-card__placeholder' }}
     {%- endif -%}
+    {% render 'sale-badge',
+      variant: product.selected_or_first_available_variant,
+      range_product: product,
+      corner: true
+    %}
   </div>
   <div class="product-card__body">
     <{{ tag }} class="product-card__title">
@@ -46,6 +51,7 @@
   }
 
   .product-card__media {
+    position: relative;
     aspect-ratio: 1;
     background: var(--color-hover);
   }

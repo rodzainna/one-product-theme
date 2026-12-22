@@ -3,12 +3,15 @@
 
   @param {string} text - Label, already translated
   @param {string} [variant] - sale, or blank for the default
+  @param {boolean} [corner] - Floats it over the top start corner of the positioned parent, such as an image
 
   @example
   {% render 'badge', text: sale_label, variant: 'sale' %}
 {% enddoc %}
 
-<span class="badge{% if variant == 'sale' %} badge--sale{% endif %}">{{ text | escape_once }}</span>
+<span class="badge{% if variant == 'sale' %} badge--sale{% endif %}{% if corner %} badge--corner{% endif %}">
+  {{- text | escape_once -}}
+</span>
 
 {% stylesheet %}
   .badge {
@@ -28,5 +31,11 @@
     border-color: var(--color-button);
     background: var(--color-button);
     color: var(--color-button-text);
+  }
+
+  .badge--corner {
+    position: absolute;
+    inset-block-start: var(--space-xs);
+    inset-inline-start: var(--space-xs);
   }
 {% endstylesheet %}

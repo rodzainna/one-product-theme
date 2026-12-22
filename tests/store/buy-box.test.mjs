@@ -39,6 +39,12 @@ const priceBlock = (html) =>
     /<div class="price price--lg">[\s\S]*?<\/tool-tip>[\s\S]*?<\/div>/,
     "price",
   );
+const galleryBadge = (html) =>
+  part(
+    html,
+    /<div id="Gallery-[^"]*-sale" data-variant-region>[\s\S]*?<\/div>/,
+    "gallery sale badge",
+  );
 const addButton = (html) =>
   part(html, /<button[^>]*name="add"[^>]*>[\s\S]*?<\/button>/, "add button");
 
@@ -81,21 +87,25 @@ describe("price", () => {
   test("regular: one amount and no badge", () => {
     const price = priceBlock(html["test-regular"]);
     expect(text(price)).toMatch(/^\D*20\.00$/);
+    expect(galleryBadge(html["test-regular"])).not.toContain("badge--sale");
   });
 
-  test("sale: sale price, crossed-out compare-at and a Sale badge, with hidden labels", () => {
+  test("sale: red sale price and crossed-out compare-at with hidden labels, and the Sale badge on the image", () => {
     const price = priceBlock(html["test-sale"]);
     expect(price).toContain(`>${t.sale_price}</span>`);
     expect(price).toContain(`>${t.regular_price}</span>`);
     expect(price).toMatch(/<s class="price__compare">\D*20\.00<\/s>/);
-    expect(text(price)).toMatch(
-      new RegExp(`^\\D*15\\.00 \\D*20\\.00 ${t.on_sale}$`),
+    expect(price).toMatch(/<span class="price__sale">\D*15\.00<\/span>/);
+    expect(text(price)).toMatch(/^\D*15\.00 \D*20\.00$/);
+    expect(galleryBadge(html["test-sale"])).toContain(
+      `badge--sale badge--corner">${t.on_sale}</span>`,
     );
   });
 
   test("sold out: a Sold out badge and no Sale badge", () => {
     const price = priceBlock(html["test-sold-out"]);
     expect(text(price)).toMatch(new RegExp(`^\\D*20\\.00 ${t.sold_out}$`));
+    expect(galleryBadge(html["test-sold-out"])).not.toContain("badge--sale");
   });
 
   test("unit price: on its own line, read as 'per'", () => {

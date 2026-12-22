@@ -1,12 +1,13 @@
 {% doc %}
-  Renders a variant's price, with compare-at, sale or sold-out badge, and unit price.
+  Renders a variant's price, with compare-at, sold-out badge, and unit price. The sale price is red;
+  the Sale badge goes on the product's image (snippets/sale-badge.liquid).
   Given a selling plan allocation, it shows that plan's prices instead.
   <s> isn't announced by screen readers, so hidden "Sale price" and "Regular price" labels name each amount.
 
   @param {variant} variant - The variant to price
   @param {selling_plan_allocation} [allocation] - The selected selling plan allocation, if any
   @param {string} [size] - lg for the buy box, or blank for the default
-  @param {product} [range_product] - For product cards: shows "From" the lowest price when the variants' prices differ, with the sale badge if any variant is on sale (not `product`, which Liquid fills with the page's product)
+  @param {product} [range_product] - For product cards: shows "From" the lowest price when the variants' prices differ (not `product`, which Liquid fills with the page's product)
   @param {string} [tax_info_id] - For the buy box: unique id for an ⓘ with the tax and shipping note, plus a visible line when the store's prices include tax or duties
 
   @example
@@ -19,17 +20,10 @@
   if variant.available and source.compare_at_price > source.price
     assign on_sale = true
   endif
-  # A range has no single compare-at price or unit price, but the badge shows if any variant is on sale.
+  # A range has no single compare-at price or unit price.
   assign price_range = false
   if range_product.price_varies
     assign price_range = true
-    assign on_sale = false
-    for candidate in range_product.variants
-      if candidate.available and candidate.compare_at_price > candidate.price
-        assign on_sale = true
-        break
-      endif
-    endfor
   endif
 -%}
 
@@ -40,7 +34,7 @@
     <span>{{ 'products.product.price_from' | t: price: price_min }}</span>
   {%- elsif on_sale -%}
     <span class="visually-hidden">{{ 'products.product.sale_price' | t }}</span>
-    <span>{% render 'money', amount: source.price %}</span>
+    <span class="price__sale">{% render 'money', amount: source.price %}</span>
     <span class="visually-hidden">{{ 'products.product.regular_price' | t }}</span>
     <s class="price__compare">{% render 'money', amount: source.compare_at_price %}</s>
   {%- else -%}
@@ -50,9 +44,6 @@
   {%- if variant.available == false -%}
     {%- assign sold_out_label = 'products.product.sold_out' | t -%}
     {%- render 'badge', text: sold_out_label -%}
-  {%- elsif on_sale -%}
-    {%- assign sale_label = 'products.product.on_sale' | t -%}
-    {%- render 'badge', text: sale_label, variant: 'sale' -%}
   {%- endif -%}
 
   {%- if tax_info_id != blank -%}
@@ -90,6 +81,10 @@
 
   .price--lg {
     font-size: var(--text-h4);
+  }
+
+  .price__sale {
+    color: var(--color-sale);
   }
 
   .price__compare {

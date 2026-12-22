@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { ProductSelectEvent } from "@shopify/standard-events";
+import badgeLiquid from "../../snippets/badge.liquid?raw";
 import galleryLiquid from "../../snippets/product-gallery.liquid?raw";
 import "../../assets/product-gallery.js";
 
-const stylesheet =
-  galleryLiquid.match(
+const styles = (liquid) =>
+  liquid.match(
     /{%-?\s*stylesheet\s*-?%}([\s\S]*?){%-?\s*endstylesheet\s*-?%}/,
   )?.[1] ?? "";
+const stylesheet = styles(galleryLiquid) + styles(badgeLiquid);
 
 const MEDIA = ["red", "blue", "video", "youtube"];
 const TYPE = {
@@ -17,10 +19,12 @@ const TYPE = {
   youtube: "external_video",
 };
 
-const controls = `<div class="gallery__controls" data-gallery-controls hidden>
-  <button type="button" class="icon-button gallery__control gallery__prev" aria-label="Previous media" data-gallery-prev></button>
+const controls = `<div class="gallery__controls" data-gallery-controls>
+  <div id="Gallery-sale" data-variant-region><span class="badge badge--sale badge--corner">Sale</span></div>
+  <div class="gallery__buttons" data-gallery-buttons hidden>  <button type="button" class="icon-button gallery__control gallery__prev" aria-label="Previous media" data-gallery-prev></button>
   <button type="button" class="icon-button gallery__control gallery__next" aria-label="Next media" data-gallery-next></button>
   <button type="button" class="icon-button gallery__control gallery__zoom" aria-label="View full screen" data-gallery-zoom></button>
+  </div>
 </div>`;
 
 const viewer = (
@@ -80,7 +84,8 @@ const render = (options) => {
       :root { --space-xs: 8px; --space-s: 12px; --space-xl: 32px; --radius-sm: 6px; --radius-card: 12px;
         --radius-full: 999px; --badge-pad: 4px; --duration: 0s; --ease: ease;
         --color-foreground: rgb(34, 34, 34); --color-background: rgb(255, 255, 255);
-        --color-control-border: rgb(120, 120, 120); --focus-ring: 2px solid blue; --focus-offset: 2px; }
+        --color-control-border: rgb(120, 120, 120); --color-button: rgb(143, 61, 22); --color-button-text: #fff;
+        --badge-pad-x: 8px; --text-caption: 12px; --leading-tight: 1.2; --weight-ui: 600; --focus-ring: 2px solid blue; --focus-offset: 2px; }
       * { box-sizing: border-box; }
       body { margin: 0; }
       dialog.dialog--viewer { width: 400px; height: 300px; margin: auto; padding: 0; }
@@ -117,6 +122,7 @@ const pick = (variantMedia, { variant = {} } = {}) => {
 };
 
 afterEach(async () => {
+  document.body.removeAttribute("dir");
   document.body.innerHTML = "";
   vi.restoreAllMocks();
   await page.viewport(414, 896);
@@ -386,7 +392,7 @@ describe("product-gallery buttons", () => {
     await desktop();
     render({ current: "blue" });
     const box = document.querySelector("[data-gallery-controls]");
-    expect(box.hidden).toBe(false);
+    expect(document.querySelector("[data-gallery-buttons]").hidden).toBe(false);
     expect(box.parentElement.classList.contains("gallery__stage")).toBe(true);
     document.getElementById("Gallery").show("red");
     expect(box.parentElement.classList.contains("gallery__stage")).toBe(true);
@@ -399,6 +405,36 @@ describe("product-gallery buttons", () => {
     expect(box.parentElement.dataset.mediaId).toBe("blue");
     document.getElementById("Gallery").show("red");
     expect(box.parentElement.dataset.mediaId).toBe("red");
+  });
+
+  test("the Sale badge sits in the media's top start corner, also on phones and right to left", async () => {
+    const corner = () => {
+      const badge = document
+        .querySelector(".badge--corner")
+        .getBoundingClientRect();
+      const item = document
+        .querySelector(".gallery__item[data-current]")
+        .getBoundingClientRect();
+      const stage = document
+        .querySelector(".gallery__stage")
+        .getBoundingClientRect();
+      return { badge, item, stage };
+    };
+    await desktop();
+    render({ current: "blue" });
+    let { badge, stage } = corner();
+    expect(Math.round(badge.left - stage.left)).toBe(8);
+    expect(Math.round(badge.top - stage.top)).toBe(8);
+    document.body.dir = "rtl";
+    ({ badge, stage } = corner());
+    expect(Math.round(stage.right - badge.right)).toBe(8);
+    document.body.removeAttribute("dir");
+    await page.viewport(390, 800);
+    render({ current: "blue" });
+    document.getElementById("Gallery").show("video");
+    const { badge: phone, item } = corner();
+    expect(Math.round(phone.left - item.left)).toBe(8);
+    expect(Math.round(phone.top - item.top)).toBe(8);
   });
 
   test("Next and Previous follow the thumbnail order and the thumbnails follow them", async () => {

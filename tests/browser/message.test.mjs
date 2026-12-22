@@ -14,7 +14,8 @@ const tokens = (
 ) => `:root { --space-s: 12px; --control-pad-xs: 8px; --control-pad-s: 12px; --control-pad-m: 16px;
   --control-h-sm: 32px; --target-min: 24px; --text-small: 14px; --field-gap: 8px; --radius-input: 8px; --radius-full: 999px; --leading-normal: 1.5;
   --weight-ui: 600; --font-body: Arial, "Liberation Sans", sans-serif; --color-foreground: ${scheme.foreground};
-  --color-background: ${scheme.background}; --color-success: ${scheme.success}; --color-error: ${scheme.error}; }
+  --color-background: ${scheme.background}; --color-success: ${scheme.success}; --color-error: ${scheme.error};
+  --color-warning: ${scheme.warning}; --color-info: ${scheme.info}; }
   p, ul { margin: 0; }
   body { margin: 0; font: 16px var(--font-body); background: var(--color-background); color: var(--color-foreground); }`;
 const light = {
@@ -22,12 +23,16 @@ const light = {
   foreground: "#1a1a1a",
   success: "#1c5c32",
   error: "#8f1f13",
+  warning: "#7a4a00",
+  info: "#1d4e89",
 };
 const dark = {
   background: "#181410",
   foreground: "#f4efe8",
   success: "#8fd6a0",
   error: "#ff9c8a",
+  warning: "#ffd27a",
+  info: "#9cc4ff",
 };
 
 const check = (size) =>
@@ -57,10 +62,14 @@ afterEach(() => {
 });
 
 describe("the markup", () => {
-  test("puts the icon inside a badge, for both kinds", () => {
+  test("puts the icon inside a badge, a triangle for errors and warnings, an i for info, a tick for success", () => {
     expect(messageLiquid).toMatch(
-      /<span class="message__badge">\s*{%-\s*if type == 'error'\s*-%}\s*{%-\s*render 'icon', name: 'alert'[\s\S]*?render 'icon', name: 'check'[\s\S]*?<\/span>/,
+      /<span class="message__badge">\s*{%-\s*if type == 'error' or type == 'warning'\s*-%}\s*{%-\s*render 'icon', name: 'alert'[\s\S]*?elsif type == 'info'\s*-%}\s*{%-\s*render 'icon', name: 'info'[\s\S]*?render 'icon', name: 'check'[\s\S]*?<\/span>/,
     );
+  });
+
+  test("announces only errors as alerts", () => {
+    expect(messageLiquid).toMatch(/{% if type == 'error' %}\s*role="alert"/);
   });
 });
 
@@ -157,6 +166,8 @@ describe("the badge", () => {
       for (const [type, color] of [
         ["success", scheme.success],
         ["error", scheme.error],
+        ["warning", scheme.warning],
+        ["info", scheme.info],
       ]) {
         const ui = render({ type, body: "<p>Hi</p>", scheme });
         const probe = document.createElement("span");

@@ -167,6 +167,36 @@
             "id": "button_text",
             "label": "t:labels.button_text",
             "default": "#FFFFFF"
+          },
+          {
+            "type": "color",
+            "id": "sale",
+            "label": "t:labels.sale_price",
+            "info": "t:info.status_color"
+          },
+          {
+            "type": "color",
+            "id": "error",
+            "label": "t:labels.color_error",
+            "info": "t:info.status_color"
+          },
+          {
+            "type": "color",
+            "id": "success",
+            "label": "t:labels.color_success",
+            "info": "t:info.status_color"
+          },
+          {
+            "type": "color",
+            "id": "warning",
+            "label": "t:labels.color_warning",
+            "info": "t:info.status_color"
+          },
+          {
+            "type": "color",
+            "id": "info",
+            "label": "t:labels.color_info",
+            "info": "t:info.status_color"
           }
         ],
         "role": {

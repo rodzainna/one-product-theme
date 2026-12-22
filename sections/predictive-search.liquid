@@ -63,6 +63,8 @@
                   <div class="predictive__text">
                     <span class="predictive__title">{{ item.title | escape }}</span>
                     {% render 'price', variant: item.selected_or_first_available_variant, range_product: item %}
+                    {%- comment -%} The thumbnail is too small for the corner badge, so it sits under the price. {%- endcomment -%}
+                    {% render 'sale-badge', variant: item.selected_or_first_available_variant, range_product: item %}
                   </div>
                 </a>
               {%- else -%}
@@ -172,6 +174,10 @@
 
   .predictive__title {
     font-weight: var(--weight-ui);
+  }
+
+  .predictive__text .badge {
+    justify-self: start;
   }
 
   .predictive__all {

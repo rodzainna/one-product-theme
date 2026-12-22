@@ -66,7 +66,8 @@ export class ProductGallery extends HTMLElement {
     this.#resize.observe(this.#track);
 
     this.#controls = this.querySelector("[data-gallery-controls]");
-    if (this.#controls) this.#controls.hidden = false;
+    const buttons = this.#controls?.querySelector("[data-gallery-buttons]");
+    if (buttons) buttons.hidden = false;
     this.#setUpViewer();
     this.#layout();
 
