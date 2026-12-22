@@ -71,13 +71,13 @@ https://github.com/user-attachments/assets/bbe1d932-a54a-4311-b4c6-2e07bb830262
 
 ## Features
 
-- **Product page:** variant picker (pills, dropdown or swatches), price states with compare-at and unit price, tax line, selling plans, pickup availability, a gallery with images, video, YouTube, Vimeo and 3D, arrow buttons and a full screen viewer, accordion blocks for details such as ingredients or shipping, a sticky add-to-cart bar, and related or complementary products.
+- **Product page:** variant picker (pills, dropdown or swatches), price states with compare-at (a red sale price and a Sale badge on the image) and unit price, tax line, selling plans, pickup availability, a gallery with images, video, YouTube, Vimeo and 3D, arrow buttons and a full screen viewer, accordion blocks for details such as ingredients or shipping, a sticky add-to-cart bar, and related or complementary products.
 - **Cart:** a cart drawer and a cart page, both updated through the Cart AJAX API. With the cart drawer, adding an item is announced to screen readers.
 - **Home and story sections:** hero (image or video), featured product, feature list, link tiles, image with text, FAQ, testimonials, review wall, comparison table, contact form and custom Liquid.
 - **Standard pages:** collection with filters and sort, collection list, search with predictive results, blog and article with comments, policy pages, 404, password page and a gift card page with a QR code.
 - **Site-wide:** announcement bar, sticky header, phone menu, country and language selectors, footer with newsletter, SEO and social metadata.
 - **Editor-friendly:** reviews, questions, comparison rows and footer columns can all be added from the editor's Add block list, and prices can show their currency code for other currencies.
-- **Design controls:** five colours per colour scheme, font pickers, fluid type and spacing, button and card radius, and optional scroll snap, stacking with section dots, and parallax.
+- **Design controls:** five colours per colour scheme, optional Sale and status colours (error, success, warning, info) with defaults that stay readable on the scheme's background, font pickers, fluid type and spacing, button and card radius, and optional scroll snap, stacking with section dots, and parallax.
 
 ## How it's built
 
