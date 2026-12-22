@@ -732,6 +732,109 @@ test("Back from a link to another section returns to the spot in the tall sectio
   await landsAt(1500);
 });
 
+// Telling Forward from Back needs the Navigation API; without it Forward goes where the entry was left.
+const testWithHistoryApi = test.skipIf(!("navigation" in window));
+
+testWithHistoryApi(
+  "Forward onto an entry already left goes to the link's target, not where it was left",
+  async () => {
+    render([{ height: 800 }, { height: 2000 }, { height: 800, id: "two" }], {
+      sticky: true,
+    });
+    const { button, link } = addDeepTarget(1000);
+    await scrollAndSettle(1500);
+    await userEvent.click(link);
+    await expect
+      .poll(() => Math.round(button.getBoundingClientRect().top))
+      .toBe(0);
+    await scrollAndSettle(2100);
+    await userEvent.click(page.getByRole("link", { name: "jump" }));
+    await landsAt(3200);
+    history.back();
+    await landsAt(2100);
+    history.back();
+    await landsAt(1500);
+    history.forward();
+    await expect
+      .poll(() => Math.round(button.getBoundingClientRect().top))
+      .toBe(0);
+  },
+);
+
+testWithHistoryApi(
+  "Forward to a link's target works when the entry was left from another section",
+  async () => {
+    render([{ height: 800 }, { height: 2000 }, { height: 800, id: "two" }], {
+      sticky: true,
+    });
+    const { button, link } = addDeepTarget(1000);
+    await userEvent.click(link);
+    await expect
+      .poll(() => Math.round(button.getBoundingClientRect().top))
+      .toBe(0);
+    await scrollAndSettle(3200);
+    await userEvent.click(page.getByRole("link", { name: "jump" }));
+    await landsAt(3200);
+    history.back();
+    await expect.poll(() => location.hash).toBe("#deep");
+    history.back();
+    await landsAt(0);
+    history.forward();
+    await expect
+      .poll(() => Math.round(button.getBoundingClientRect().top))
+      .toBe(0);
+  },
+);
+
+testWithHistoryApi(
+  "Forward works across an entry the script didn't make",
+  async () => {
+    render([{ height: 800 }, { height: 2000 }, { height: 800, id: "two" }], {
+      sticky: true,
+    });
+    const { button, link } = addDeepTarget(1000);
+    await scrollAndSettle(1500);
+    await userEvent.click(link);
+    await landsAt(1800);
+    await scrollAndSettle(2100);
+    // An entry with no state of its own, as a native hash change or another script makes.
+    history.pushState(null, "", "#two");
+    await userEvent.click(link);
+    history.back();
+    await expect.poll(() => location.hash).toBe("#two");
+    history.back();
+    await expect.poll(() => location.hash).toBe("#deep");
+    history.forward();
+    await landsAt(3200);
+    history.forward();
+    await expect
+      .poll(() => Math.round(button.getBoundingClientRect().top))
+      .toBe(0);
+  },
+);
+
+testWithHistoryApi(
+  "Forward two entries at once goes to the link's target",
+  async () => {
+    render([{ height: 800 }, { height: 2000 }, { height: 800, id: "two" }], {
+      sticky: true,
+    });
+    const { button, link } = addDeepTarget(1000);
+    await scrollAndSettle(1500);
+    await userEvent.click(link);
+    await landsAt(1800);
+    await scrollAndSettle(2100);
+    await userEvent.click(page.getByRole("link", { name: "jump" }));
+    await landsAt(3200);
+    history.go(-2);
+    await landsAt(1500);
+    history.go(1);
+    await expect
+      .poll(() => Math.round(button.getBoundingClientRect().top))
+      .toBe(0);
+  },
+);
+
 test("a target near the end of a tall section stops where the section pins", async () => {
   render([{ height: 800 }, { height: 2000 }, { height: 800 }], {
     sticky: true,
